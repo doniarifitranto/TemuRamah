@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "TemuRamah",
+    "slug": "temuramah",
+    "version": "0.1.0",
+    "scheme": "temuramah",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "id.temuramah.visitor"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      ["expo-splash-screen", { "backgroundColor": "#f6f7f8", "image": "./assets/splash.png", "imageWidth": 300, "resizeMode": "contain" }],
+      ["expo-web-browser", { "experimentalLauncherActivity": false }]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    }
+  }
+}

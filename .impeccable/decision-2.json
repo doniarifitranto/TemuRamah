@@ -1,0 +1,90 @@
+{
+  "title": "Pick a look for TemuRamah",
+  "question": "Three different directions for the same organizer workflows.",
+  "options": [
+    {
+      "id": "wristband",
+      "kind": "assigned",
+      "label": "Festival wristband",
+      "thesis": "Bold plum navigation and apricot accents, with ticket-like event rows.",
+      "palette": [
+        "#342639",
+        "#f9f4ee",
+        "#f3b68f"
+      ],
+      "materials": [
+        "flat plum",
+        "warm apricot"
+      ],
+      "viewport": "Plum side navigation, a wide event register, and a compact readiness column.",
+      "risk": "Strong color needs restrained use in long forms.",
+      "html": ".impeccable/mocks/decision/wristband.html",
+      "comp": ".impeccable/mocks/decision/wristband.png"
+    },
+    {
+      "id": "noticeboard",
+      "kind": "pick",
+      "kicker": "IMPECCABLE’S PICK",
+      "label": "Community noticeboard",
+      "thesis": "A clear cobalt header over a roomy event calendar and organizer tasks.",
+      "palette": [
+        "#2349a2",
+        "#f0f3f9",
+        "#ffffff"
+      ],
+      "materials": [
+        "cobalt field",
+        "white work areas"
+      ],
+      "viewport": "Top navigation, split calendar and event list, with upcoming requests below.",
+      "risk": "More familiar than the other choices.",
+      "html": ".impeccable/mocks/decision/noticeboard.html",
+      "comp": ".impeccable/mocks/decision/noticeboard.png"
+    },
+    {
+      "id": "gate",
+      "kind": "challenger",
+      "catalogId": "vernacular-ephemera-boarding-pass-and-gate-board",
+      "verdict": "competitive",
+      "label": "Ready to enter",
+      "thesis": "Graphite, bright white, and amber updates arranged like a departure board.",
+      "palette": [
+        "#232a31",
+        "#f6f7f8",
+        "#f4cf69"
+      ],
+      "materials": [
+        "graphite shell",
+        "precise rows"
+      ],
+      "viewport": "Narrow side rail and a wide chronological event table, with entry status prominent.",
+      "risk": "Dense on desktop; mobile must expose fewer columns.",
+      "case": "Strong event-time clarity and recognizable entry-ticket language.",
+      "html": ".impeccable/mocks/decision/gate.html",
+      "comp": ".impeccable/mocks/decision/gate.png"
+    }
+  ],
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "The usual",
+    "thesis": "A familiar white-and-blue dashboard.",
+    "palette": [
+      "#fff",
+      "#2563eb"
+    ],
+    "materials": [
+      "white panels"
+    ],
+    "viewport": "Conventional sidebar and event list.",
+    "risk": "Generic by design.",
+    "html": ".impeccable/mocks/decision/standard2.html",
+    "comp": ".impeccable/mocks/decision/standard2.png"
+  },
+  "reroll": true,
+  "steer": true,
+  "buildPath": {
+    "value": "code",
+    "toggle": true
+  }
+}

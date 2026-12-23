@@ -1,0 +1,27 @@
+{
+  "name": "temuramah",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @temuramah/organizer-web",
+    "dev:mobile": "npm run start --workspace @temuramah/mobile",
+    "test": "node --test packages/shared/test/*.test.js",
+    "build:web": "npm run build --workspace @temuramah/organizer-web",
+    "test:ui": "playwright test",
+    "preview:mobile": "npm run web --workspace @temuramah/mobile",
+    "build:mobile:web": "npm run export --workspace @temuramah/mobile"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}

@@ -1,0 +1,236 @@
+import React, { useState } from 'react';
+import { View, Pressable } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import Svg, {
+  Defs,
+  Pattern,
+  Path,
+  Rect,
+  G,
+  Text as SvgText,
+  Circle,
+} from 'react-native-svg';
+import { AREA_TYPES } from '@temuramah/shared';
+import { useDemo } from './store';
+import {
+  Screen,
+  Heading,
+  Body,
+  Muted,
+  Button,
+  Panel,
+  Notice,
+  Chip,
+  Loading,
+  Empty,
+  useTheme,
+  s,
+} from './ui';
+const icons = {
+  registration: 'ticket-outline',
+  main: 'musical-notes-outline',
+  quiet: 'volume-low-outline',
+  'accessible-restroom': 'accessibility-outline',
+  priority: 'people-outline',
+  food: 'restaurant-outline',
+};
+export default function MapScreen() {
+  const { id, area: initialArea } = useLocalSearchParams();
+  const { data } = useDemo();
+  const c = useTheme();
+  const [filter, setFilter] = useState('all'),
+    [selected, setSelected] = useState(initialArea || null),
+    [highContrast, setHighContrast] = useState(false);
+  if (!data) return <Loading />;
+  const event = data.events.find((item) => item.id === id);
+  const areas = data.areas.filter((area) => area.eventId === id);
+  const visible = areas.filter(
+    (area) =>
+      filter === 'all' ||
+      (filter === 'accessible' && area.accessible) ||
+      (filter === 'quiet' && area.type === 'quiet'),
+  );
+  const area = areas.find((item) => item.id === selected);
+  return (
+    <Screen>
+      <Heading>{event?.venueName || 'Denah lokasi'}</Heading>
+      <Notice>
+        Denah area statis. Tidak menunjukkan posisi Anda atau petunjuk arah
+        langsung.
+      </Notice>
+      <View style={s.wrap}>
+        {[
+          ['all', 'Semua'],
+          ['accessible', 'Aksesibel'],
+          ['quiet', 'Area tenang'],
+        ].map(([value, label]) => (
+          <Chip
+            key={value}
+            label={label}
+            selected={filter === value}
+            onPress={() => {
+              setFilter(value);
+              setSelected(null);
+            }}
+          />
+        ))}
+      </View>
+      <Chip
+        label="Kontras denah tinggi"
+        selected={highContrast}
+        onPress={() => setHighContrast(!highContrast)}
+      />
+      <View
+        style={{
+          backgroundColor: '#eef1f2',
+          borderRadius: 10,
+          overflow: 'hidden',
+          borderWidth: 1,
+          borderColor: c.line,
+          aspectRatio: 1.3,
+        }}
+      >
+        <Svg width="100%" height="100%" viewBox="0 0 1000 700">
+          <Defs>
+            {AREA_TYPES.map((type, i) => (
+              <Pattern
+                key={type.id}
+                id={`p${i}`}
+                width={14 + i * 2}
+                height={14 + i * 2}
+                patternUnits="userSpaceOnUse"
+                patternTransform={`rotate(${i * 17})`}
+              >
+                <Path
+                  d={`M0 0V${14 + i * 2}`}
+                  stroke="#58656f"
+                  strokeWidth={(i % 3) + 1}
+                  opacity={0.25}
+                />
+                {i % 2 === 0 && (
+                  <Circle cx={7} cy={7} r={2} fill="#58656f" opacity={0.35} />
+                )}
+              </Pattern>
+            ))}
+          </Defs>
+          {visible.map((item) => {
+            const typeIndex = AREA_TYPES.findIndex(
+              (type) => type.id === item.type,
+            );
+            const number = areas.findIndex((x) => x.id === item.id) + 1;
+            const g = item.geometry;
+            return (
+              <G
+                key={item.id}
+                onPress={() => setSelected(item.id)}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={`${number}. ${item.name}`}
+              >
+                <Rect
+                  x={g.x * 1000}
+                  y={g.y * 700}
+                  width={g.width * 1000}
+                  height={g.height * 700}
+                  rx={8}
+                  fill={
+                    selected === item.id
+                      ? highContrast
+                        ? '#232a31'
+                        : '#f4cf69'
+                      : '#fff'
+                  }
+                  stroke="#232a31"
+                  strokeWidth={selected === item.id ? 5 : 2}
+                />
+                <Rect
+                  x={g.x * 1000}
+                  y={g.y * 700}
+                  width={g.width * 1000}
+                  height={g.height * 700}
+                  fill={`url(#p${typeIndex})`}
+                />
+                <SvgText
+                  x={(g.x + g.width / 2) * 1000}
+                  y={(g.y + g.height / 2) * 700 + 10}
+                  textAnchor="middle"
+                  fontSize={40}
+                  fontWeight="700"
+                  fill={
+                    selected === item.id && highContrast ? '#fff' : '#232a31'
+                  }
+                >
+                  {number}
+                </SvgText>
+              </G>
+            );
+          })}
+        </Svg>
+      </View>
+      <Muted>
+        Nomor dan pola membedakan area tanpa mengandalkan warna. Pilih area pada
+        denah atau daftar di bawah.
+      </Muted>
+      {!visible.length && <Empty title="Tidak ada area sesuai filter" />}
+      {visible.map((item) => (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Pilih ${item.name}`}
+          key={item.id}
+          onPress={() => setSelected(item.id)}
+          style={{
+            minHeight: 56,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: c.line,
+            borderRadius: 8,
+            backgroundColor: selected === item.id ? c.soft : c.surface,
+            flexDirection: 'row',
+            gap: 12,
+            alignItems: 'center',
+          }}
+        >
+          <Body style={{ fontWeight: '700', width: 22 }}>
+            {areas.findIndex((x) => x.id === item.id) + 1}
+          </Body>
+          <Ionicons
+            name={icons[item.type] || 'location-outline'}
+            size={22}
+            color={c.ink}
+          />
+          <Body style={{ flex: 1 }}>{item.name}</Body>
+          {selected === item.id && (
+            <Ionicons name="checkmark" size={20} color={c.ink} />
+          )}
+        </Pressable>
+      ))}
+      {area && (
+        <Panel>
+          <Heading small>{area.name}</Heading>
+          <Muted>
+            {AREA_TYPES.find((type) => type.id === area.type)?.label}
+          </Muted>
+          <View style={s.row}>
+            <Ionicons name="time-outline" color={c.ink} size={20} />
+            <Body>{area.openingHours || 'Jam operasional belum diisi'}</Body>
+          </View>
+          <Body>
+            {area.accessible
+              ? 'Dapat diakses tanpa tangga'
+              : 'Akses tanpa tangga belum tersedia'}
+          </Body>
+          {area.facilities.map((facility) => (
+            <Body key={facility}>• {facility}</Body>
+          ))}
+        </Panel>
+      )}
+      <Button
+        icon="chatbubbles-outline"
+        onPress={() => router.push('/communication')}
+      >
+        Kartu komunikasi
+      </Button>
+    </Screen>
+  );
+}

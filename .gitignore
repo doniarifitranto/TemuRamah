@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.expo/
+dist/
+dist-android/
+test-results/
+playwright-report/
+.env
+.env.local
+.env.*.local
+coverage/
+*.log
+supabase/.temp/

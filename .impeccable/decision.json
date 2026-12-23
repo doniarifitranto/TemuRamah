@@ -1,0 +1,189 @@
+{
+  "title": "Pick a look for TemuRamah",
+  "question": "Choose the visual direction for the organizer and visitor apps.",
+  "options": [
+    {
+      "id": "garden",
+      "kind": "assigned",
+      "label": "Open garden",
+      "thesis": "Deep green navigation, fresh mint surfaces, and clear paths through each event.",
+      "palette": [
+        "#183c35",
+        "#edf3ed",
+        "#d5ed9b",
+        "#ffffff"
+      ],
+      "materials": [
+        "matte green",
+        "clear wayfinding"
+      ],
+      "viewport": "Organizer navigation on the left, event table in the center, upcoming schedule beside it; the visitor app shares the palette with native navigation.",
+      "risk": "Dense tables need more neutral space than discovery screens.",
+      "raised": [
+        {
+          "from": "Section tabs",
+          "raise": "Improve section separation."
+        },
+        {
+          "from": "Night atlas",
+          "raise": "Make selected map areas unmistakable."
+        },
+        {
+          "from": "Community catalog",
+          "raise": "Keep map and schedule links direct."
+        },
+        {
+          "from": "Record sleeve",
+          "raise": "Remove redundant decoration."
+        },
+        {
+          "from": "Data field",
+          "raise": "Align numerical information consistently."
+        }
+      ],
+      "html": ".impeccable/mocks/decision/garden.html",
+      "comp": ".impeccable/mocks/decision/garden.png"
+    },
+    {
+      "id": "warm",
+      "kind": "challenger",
+      "catalogId": "digital-design-canon-warm-consumer-app-surface",
+      "verdict": "competitive",
+      "label": "Friendly gathering",
+      "thesis": "Warm white cards and rounded blue controls make each step feel approachable.",
+      "palette": [
+        "#f6f2eb",
+        "#ffffff",
+        "#244bb8"
+      ],
+      "materials": [
+        "warm tinted ground",
+        "soft corners"
+      ],
+      "viewport": "Conventional organizer sidebar and roomy event rows; visitor screens use a simple card stack.",
+      "case": "Strong visitor familiarity, less distinctive organizer scanning.",
+      "risk": "Can look like a generic consumer application.",
+      "html": ".impeccable/mocks/decision/warm.html",
+      "comp": ".impeccable/mocks/decision/warm.png"
+    },
+    {
+      "id": "rw-manual-acetate-tab-board",
+      "kind": "challenger",
+      "catalogId": "rw-manual-acetate-tab-board",
+      "label": "Section tabs",
+      "thesis": "Saturated section colors with crisp dividing lines.",
+      "verdict": "declined",
+      "palette": [
+        "#183c35",
+        "#ffffff"
+      ],
+      "materials": [
+        "flat surfaces"
+      ],
+      "viewport": "Standard organizer navigation and event list.",
+      "risk": "Its source visual language is less familiar to this audience.",
+      "case": "Lower audience identification and product clarity for event accessibility work.",
+      "kept": "Improve section separation."
+    },
+    {
+      "id": "notation-diagram-systems-star-atlas",
+      "kind": "challenger",
+      "catalogId": "notation-diagram-systems-star-atlas",
+      "label": "Night atlas",
+      "thesis": "Navy fields and bright selected locations.",
+      "verdict": "declined",
+      "palette": [
+        "#183c35",
+        "#ffffff"
+      ],
+      "materials": [
+        "flat surfaces"
+      ],
+      "viewport": "Standard organizer navigation and event list.",
+      "risk": "Its source visual language is less familiar to this audience.",
+      "case": "Lower audience identification and product clarity for event accessibility work.",
+      "kept": "Make selected map areas unmistakable."
+    },
+    {
+      "id": "pop-culture-shelf-doujin-event-catalog",
+      "kind": "challenger",
+      "catalogId": "pop-culture-shelf-doujin-event-catalog",
+      "label": "Community catalog",
+      "thesis": "Compact event listings linked to venue areas.",
+      "verdict": "declined",
+      "palette": [
+        "#183c35",
+        "#ffffff"
+      ],
+      "materials": [
+        "flat surfaces"
+      ],
+      "viewport": "Standard organizer navigation and event list.",
+      "risk": "Its source visual language is less familiar to this audience.",
+      "case": "Lower audience identification and product clarity for event accessibility work.",
+      "kept": "Keep map and schedule links direct."
+    },
+    {
+      "id": "brand-identity-canon-saville-catalog-sleeve",
+      "kind": "challenger",
+      "catalogId": "brand-identity-canon-saville-catalog-sleeve",
+      "label": "Record sleeve",
+      "thesis": "Black surfaces with exceptionally sparse labels.",
+      "verdict": "declined",
+      "palette": [
+        "#183c35",
+        "#ffffff"
+      ],
+      "materials": [
+        "flat surfaces"
+      ],
+      "viewport": "Standard organizer navigation and event list.",
+      "risk": "Its source visual language is less familiar to this audience.",
+      "case": "Lower audience identification and product clarity for event accessibility work.",
+      "kept": "Remove redundant decoration."
+    },
+    {
+      "id": "ikeda-datamatics",
+      "kind": "challenger",
+      "catalogId": "ikeda-datamatics",
+      "label": "Data field",
+      "thesis": "Monochrome data with sharply ranked density.",
+      "verdict": "declined",
+      "palette": [
+        "#183c35",
+        "#ffffff"
+      ],
+      "materials": [
+        "flat surfaces"
+      ],
+      "viewport": "Standard organizer navigation and event list.",
+      "risk": "Its source visual language is less familiar to this audience.",
+      "case": "Lower audience identification and product clarity for event accessibility work.",
+      "kept": "Align numerical information consistently."
+    }
+  ],
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "The usual",
+    "thesis": "A familiar white-and-blue dashboard with straightforward tables and forms.",
+    "palette": [
+      "#ffffff",
+      "#111827",
+      "#2563eb"
+    ],
+    "materials": [
+      "white panels"
+    ],
+    "viewport": "Sidebar, summary counts, and event table.",
+    "risk": "Little distinctive brand identity.",
+    "html": ".impeccable/mocks/decision/canon.html",
+    "comp": ".impeccable/mocks/decision/canon.png"
+  },
+  "reroll": true,
+  "steer": true,
+  "buildPath": {
+    "value": "code",
+    "toggle": true
+  }
+}
