@@ -595,6 +595,16 @@ td small {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.event-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.event-delete-button:hover {
+  color: #a32828;
+  background: #fff1ef;
+}
 .event-mark {
   width: 43px;
   height: 46px;

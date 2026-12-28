@@ -16,12 +16,16 @@ import {
   HeartHandshake,
   ChevronRight,
   CircleHelp,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { money, eventDate, eventTime } from '@temuramah/shared';
 import { useDemoStore } from './services/demo-store';
 import { supabase } from './services/supabase';
 import { Button } from './components/ui/button';
-import { Badge, Empty, PageHeading } from './components/common';
+import { Badge, Empty } from './components/common';
 import EventEditor from './features/EventEditor';
 import MapEditor from './features/MapEditor';
 import Schedule from './features/Schedule';
@@ -29,14 +33,19 @@ import Requests from './features/Requests';
 import CheckIn from './features/CheckIn';
 
 const navigation = [
-  ['overview', 'Ringkasan', LayoutDashboard],
-  ['events', 'Acara saya', CalendarDays],
-  ['requests', 'Permintaan akses', Accessibility],
-  ['checkin', 'Check-in', ScanLine],
-  ['tickets', 'Daftar tiket', Ticket],
+  { label: 'Ruang kerja', items: [
+    ['overview', 'Ringkasan', LayoutDashboard],
+    ['events', 'Acara saya', CalendarDays],
+  ] },
+  { label: 'Operasional', items: [
+    ['requests', 'Permintaan akses', Accessibility],
+    ['checkin', 'Check-in', ScanLine],
+    ['tickets', 'Daftar tiket', Ticket],
+  ] },
 ];
+const navigationItems = navigation.flatMap((group) => group.items);
 export default function Organizer() {
-  const { data, update, storageError, user, configured, refresh } = useDemoStore();
+  const { data, update, removeEvent, storageError, user, configured, refresh } = useDemoStore();
   const [page, setPage] = useState('overview');
   const [eventId, setEventId] = useState(null);
   const [tab, setTab] = useState('details');
@@ -48,6 +57,8 @@ export default function Organizer() {
   const [password, setPassword] = useState('');
   const [register, setRegister] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [deletingEventId, setDeletingEventId] = useState(null);
   if (!configured || !user) return (
     <main className="sign-in">
       <HeartHandshake size={44} />
@@ -129,6 +140,27 @@ export default function Organizer() {
     )
       openEvent(draft.id);
   }
+  async function deleteEvent(item) {
+    if (data.tickets.some((ticket) => ticket.eventId === item.id)) {
+      setError('Acara dengan tiket terjual tidak dapat dihapus. Batalkan acara jika diperlukan.');
+      return;
+    }
+    if (!window.confirm(`Hapus "${item.name}" secara permanen?\n\nArea, sesi, dan gambar acara juga akan dihapus. Tindakan ini tidak dapat dibatalkan.`)) return;
+    setDeletingEventId(item.id);
+    try {
+      const { imageCleanupFailed } = await removeEvent(item.id);
+      if (eventId === item.id) setEventId(null);
+      setError('');
+      setMessage(imageCleanupFailed
+        ? 'Acara dihapus, tetapi beberapa gambar belum dapat dibersihkan dari penyimpanan.'
+        : 'Acara berhasil dihapus.');
+    } catch (deleteError) {
+      setError(deleteError.message);
+      setMessage('');
+    } finally {
+      setDeletingEventId(null);
+    }
+  }
   const eventTickets = data.tickets.filter(
     (ticket) => ticket.eventId === event?.id,
   );
@@ -204,14 +236,27 @@ export default function Organizer() {
                   <small>dari {item.capacity}</small>
                 </td>
                 <td>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Kelola ${item.name}`}
-                    onClick={() => openEvent(item.id)}
-                  >
-                    <ArrowUpRight size={20} />
-                  </Button>
+                  <div className="event-row-actions">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Kelola ${item.name}`}
+                      onClick={() => openEvent(item.id)}
+                    >
+                      <ArrowUpRight size={20} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="event-delete-button"
+                      aria-label={`Hapus ${item.name}`}
+                      title={`Hapus ${item.name}`}
+                      disabled={deletingEventId === item.id}
+                      onClick={() => deleteEvent(item)}
+                    >
+                      <Trash2 size={17} />
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -225,47 +270,44 @@ export default function Organizer() {
     );
   }
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarCollapsed ? 'sidebar-is-collapsed' : ''}`}>
       <a className="skip-link" href="#main">
         Lewati ke konten
       </a>
-      <aside className={`sidebar ${menu ? 'open' : ''}`}>
-        <a className="brand" href="/" aria-label="TemuRamah beranda">
-          <HeartHandshake size={28} />
-          <span>
-            temuramah<span className="brand-dot">.</span>
-          </span>
-        </a>
-        <div className="workspace-label">Workspace penyelenggara</div>
+      {menu && <button className="sidebar-backdrop" aria-label="Tutup navigasi" onClick={() => setMenu(false)} />}
+      <aside className={`sidebar ${menu ? 'open' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}>
+        <div className="sidebar-brand-row">
+          <a className="brand" href="/" aria-label="TemuRamah beranda">
+            <span className="brand-icon"><HeartHandshake size={20} /></span>
+            <span className="brand-name">temuramah<span className="brand-dot">.</span></span>
+          </a>
+          <button className="sidebar-close" aria-label="Tutup navigasi" onClick={() => setMenu(false)}><X size={18} /></button>
+        </div>
+        <div className="workspace-card">
+          <span className="workspace-monogram">RB</span>
+          <span className="workspace-copy"><strong>Ruang Bersama</strong><small>Workspace penyelenggara</small></span>
+        </div>
         <nav aria-label="Navigasi utama">
-          {navigation.map(([key, label, Icon]) => (
-            <button
-              key={key}
-              className={
-                page === key || (key === 'events' && page === 'editor')
-                  ? 'active'
-                  : ''
-              }
-              onClick={() => navigate(key)}
-            >
-              <Icon size={20} />
-              <span>{label}</span>
-              {key === 'requests' && pending > 0 && <b>{pending}</b>}
-            </button>
+          {navigation.map((group) => (
+            <div className="nav-group" key={group.label}>
+              <div className="nav-group-label">{group.label}</div>
+              {group.items.map(([key, label, Icon]) => {
+                const active = page === key || (key === 'events' && page === 'editor');
+                return (
+                  <button key={key} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined} title={sidebarCollapsed ? label : undefined} onClick={() => navigate(key)}>
+                    <Icon size={18} strokeWidth={1.8} />
+                    <span>{label}</span>
+                    {key === 'requests' && pending > 0 && <b>{pending}</b>}
+                  </button>
+                );
+              })}
+            </div>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <HeartHandshake size={22} />
-            <p>
-              Acara yang baik
-              <br />
-              memberi ruang untuk semua.
-            </p>
-          </div>
           <div className="account">
             <span className="avatar">RB</span>
-            <div>
+            <div className="account-copy">
               <strong>Ruang Bersama</strong>
               <small>{user.email}</small>
             </div>
@@ -288,19 +330,22 @@ export default function Organizer() {
           >
             <Menu size={22} />
           </button>
+          <button className="desktop-sidebar-toggle" aria-label={sidebarCollapsed ? 'Perluas navigasi' : 'Ciutkan navigasi'} aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>
+            {sidebarCollapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+          </button>
           <div className="breadcrumb">
-            Workspace <ChevronRight size={14} />
+            Ruang Bersama <ChevronRight size={14} />
             <span>
               {page === 'editor'
-                ? 'Kelola acara'
-                : navigation.find((item) => item[0] === page)?.[1]}
+                ? event?.name || 'Kelola acara'
+                : navigationItems.find((item) => item[0] === page)?.[1]}
             </span>
           </div>
           <span className="demo-pill">
             <span />
             Terhubung ke Supabase
           </span>
-          <span className="top-avatar">RB</span>
+          <span className="top-avatar" aria-label="Ruang Bersama">RB</span>
         </div>
         <main id="main" className="main" tabIndex={-1}>
           {(error || storageError) && (
@@ -322,21 +367,12 @@ export default function Organizer() {
           )}
           {(page === 'overview' || page === 'events') && (
             <>
-              <PageHeading
-                title={
-                  page === 'overview' ? 'Siap menyambut semua.' : 'Acara saya'
-                }
-                action={
-                  <Button onClick={createEvent}>
-                    <Plus size={18} />
-                    Buat acara
-                  </Button>
-                }
-              >
-                {page === 'overview'
-                  ? 'Setiap detail yang Anda siapkan membuat pengalaman lebih berarti.'
-                  : 'Siapkan, terbitkan, dan kelola acara Anda dari satu tempat.'}
-              </PageHeading>
+              <div className="page-actions">
+                <Button onClick={createEvent}>
+                  <Plus size={18} />
+                  Buat acara
+                </Button>
+              </div>
               {page === 'overview' && (
                 <div className="stats">
                   {[
@@ -471,13 +507,7 @@ export default function Organizer() {
           )}
           {page === 'editor' && event && (
             <>
-              <PageHeading
-                title={event.name}
-                action={<Badge status={event.status} />}
-              >
-                Lengkapi informasi agar pengunjung dapat merencanakan
-                kehadirannya.
-              </PageHeading>
+              <div className="page-actions"><Badge status={event.status} /></div>
               <div
                 className="tabs"
                 role="tablist"
@@ -529,21 +559,6 @@ export default function Organizer() {
           )}
           {['requests', 'checkin', 'tickets'].includes(page) && (
             <>
-              <PageHeading
-                title={
-                  page === 'requests'
-                    ? 'Permintaan akses'
-                    : page === 'checkin'
-                      ? 'Sambut pengunjung.'
-                      : 'Daftar tiket'
-                }
-              >
-                {page === 'requests'
-                  ? 'Tanggapi kebutuhan setiap pengunjung sebelum hari acara.'
-                  : page === 'checkin'
-                    ? 'Pindai QR atau masukkan kode. Pengunjung tidak perlu berbicara.'
-                    : 'Pantau tiket dan status kedatangan pengunjung.'}
-              </PageHeading>
               <label className="event-selector">
                 Acara
                 <select
@@ -645,7 +660,7 @@ export default function Organizer() {
         </main>
         <footer className="footer">
           <span>TemuRamah · Ruang untuk semua.</span>
-          <span>Prototipe penyelenggara</span>
+          <span>Dashboard penyelenggara</span>
         </footer>
       </div>
     </div>

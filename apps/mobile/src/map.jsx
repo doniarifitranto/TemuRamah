@@ -10,6 +10,7 @@ import Svg, {
   G,
   Text as SvgText,
   Circle,
+  Image as SvgImage,
 } from 'react-native-svg';
 import { AREA_TYPES } from '@temuramah/shared';
 import { useDemo } from './store';
@@ -108,6 +109,17 @@ export default function MapScreen() {
               </Pattern>
             ))}
           </Defs>
+          {event?.mapImageUrl && (
+            <SvgImage
+              href={{ uri: event.mapImageUrl }}
+              x={0}
+              y={0}
+              width={1000}
+              height={700}
+              preserveAspectRatio="xMidYMid meet"
+              opacity={highContrast ? 0.45 : 1}
+            />
+          )}
           {visible.map((item) => {
             const typeIndex = AREA_TYPES.findIndex(
               (type) => type.id === item.type,
@@ -135,6 +147,7 @@ export default function MapScreen() {
                         : '#f4cf69'
                       : '#fff'
                   }
+                  fillOpacity={event?.mapImageUrl ? selected === item.id ? 0.92 : 0.84 : 1}
                   stroke="#232a31"
                   strokeWidth={selected === item.id ? 5 : 2}
                 />

@@ -8,13 +8,94 @@ import {
 } from '@temuramah/shared/actions';
 import { Field } from '../components/common';
 import { Button } from '../components/ui/button';
+import { supabase } from '../services/supabase';
 export default function MapEditor({ event, data, commit }) {
   const [selected, setSelected] = useState(null);
   const [draw, setDraw] = useState(false);
   const [draft, setDraft] = useState(null);
+  const [uploadingBackground, setUploadingBackground] = useState(false);
+  const [backgroundError, setBackgroundError] = useState('');
   const drag = useRef(null);
   const svg = useRef(null);
+  const fileInput = useRef(null);
   const areas = data.areas.filter((area) => area.eventId === event.id);
+  function storedBackgroundPath(url) {
+    if (!url) return null;
+    try {
+      const publicUrl = new URL(supabase.storage.from('venue-maps').getPublicUrl(`${event.id}/file.png`).data.publicUrl);
+      const candidate = new URL(url);
+      const prefix = publicUrl.pathname.slice(0, -'file.png'.length);
+      const fileName = candidate.pathname.startsWith(prefix) ? candidate.pathname.slice(prefix.length) : '';
+      return candidate.origin === publicUrl.origin && /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(fileName)
+        ? `${event.id}/${fileName}`
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  async function removeStoredBackground(url) {
+    const path = storedBackgroundPath(url);
+    if (!path) return;
+    const { error } = await supabase.storage.from('venue-maps').remove([path]);
+    if (error) setBackgroundError('Denah tersimpan, tetapi file gambar lama belum dapat dihapus.');
+  }
+  async function uploadBackground(file) {
+    if (!file) return;
+    setBackgroundError('');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setBackgroundError('Gunakan JPG, PNG, atau WebP berukuran maksimal 5 MB.');
+      return;
+    }
+    setUploadingBackground(true);
+    const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+    const path = `${event.id}/${crypto.randomUUID()}.${extension}`;
+    try {
+      const bucket = supabase.storage.from('venue-maps');
+      const { error } = await bucket.upload(path, file, { contentType: file.type });
+      if (error) throw error;
+      const url = bucket.getPublicUrl(path).data.publicUrl;
+      const saved = await commit((current) => ({
+        ...current,
+        events: current.events.map((item) => item.id === event.id ? { ...item, mapImageUrl: url } : item),
+      }), 'Gambar latar denah tersimpan.');
+      if (!saved) {
+        await bucket.remove([path]);
+        throw new Error('Gambar terunggah, tetapi denah belum dapat disimpan. Coba lagi.');
+      }
+      await removeStoredBackground(event.mapImageUrl);
+    } catch (error) {
+      setBackgroundError(error.message);
+    } finally {
+      setUploadingBackground(false);
+    }
+  }
+  async function applyTemplate() {
+    if (event.mapImageUrl && !window.confirm('Ganti gambar latar saat ini dengan template denah?')) return;
+    setBackgroundError('');
+    setUploadingBackground(true);
+    try {
+      const response = await fetch('/venue-map-templates/festival-ground-template.png');
+      if (!response.ok) throw new Error('Template denah tidak dapat dimuat. Coba lagi.');
+      await uploadBackground(await response.blob());
+    } catch (error) {
+      setBackgroundError(error.message);
+    } finally {
+      setUploadingBackground(false);
+    }
+  }
+  async function clearBackground() {
+    setBackgroundError('');
+    setUploadingBackground(true);
+    try {
+      const saved = await commit((current) => ({
+        ...current,
+        events: current.events.map((item) => item.id === event.id ? { ...item, mapImageUrl: null } : item),
+      }), 'Gambar latar denah dihapus.');
+      if (saved) await removeStoredBackground(event.mapImageUrl);
+    } finally {
+      setUploadingBackground(false);
+    }
+  }
   function position(e) {
     const box = svg.current.getBoundingClientRect();
     return {
@@ -104,6 +185,35 @@ export default function MapEditor({ event, data, commit }) {
           {draw ? 'Menggambar area' : 'Gambar area'}
         </Button>
       </div>
+      <div className="map-background-toolbar">
+        <div>
+          <strong>Gambar latar denah</strong>
+          <p>Pakai template tanpa nama area atau unggah denah JPG, PNG, atau WebP hingga 5 MB. Rasio 10:7 paling pas.</p>
+        </div>
+        <div className="map-background-actions">
+          <Button variant="ghost" type="button" disabled={uploadingBackground} onClick={applyTemplate}>
+            Pakai template
+          </Button>
+          <input
+            ref={fileInput}
+            className="sr-only"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-label="Pilih gambar latar denah"
+            disabled={uploadingBackground}
+            onChange={(e) => {
+              uploadBackground(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          <Button variant="outline" type="button" disabled={uploadingBackground} onClick={() => fileInput.current?.click()}>
+            <Plus size={16} />
+            {uploadingBackground ? 'Menyimpan…' : event.mapImageUrl ? 'Ganti gambar' : 'Unggah gambar'}
+          </Button>
+          {event.mapImageUrl && <Button variant="ghost" type="button" disabled={uploadingBackground} onClick={clearBackground}>Hapus gambar</Button>}
+        </div>
+      </div>
+      {backgroundError && <p className="map-background-error" role="alert">{backgroundError}</p>}
       <div className="map-editor-grid">
         <div>
           <svg
@@ -145,15 +255,7 @@ export default function MapEditor({ event, data, commit }) {
               ))}
             </defs>
             <rect width="1000" height="700" fill="#eef1f2" />
-            <text
-              x="500"
-              y="690"
-              textAnchor="middle"
-              fill="#59646e"
-              fontSize="18"
-            >
-              Denah area · bukan navigasi langsung
-            </text>
+            {event.mapImageUrl && <image href={event.mapImageUrl} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid meet" pointerEvents="none" />}
             {rendered.map((area) => (
               <g
                 key={area.id}
@@ -175,6 +277,7 @@ export default function MapEditor({ event, data, commit }) {
                   height={area.geometry.height * 700}
                   rx="7"
                   fill={selected === area.id ? '#f4cf69' : '#fff'}
+                  fillOpacity={event.mapImageUrl ? selected === area.id ? 0.88 : 0.76 : 1}
                   stroke={selected === area.id ? '#232a31' : '#aab3ba'}
                   strokeWidth={selected === area.id ? 3 : 1.5}
                 />

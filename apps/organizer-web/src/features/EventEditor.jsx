@@ -33,6 +33,7 @@ export function fromLocalInput(value, zone) {
 }
 export default function EventEditor({ event, data, commit, section, setTab }) {
   const [draft, setDraft] = useState(event);
+  const [priceInput, setPriceInput] = useState(String(event.price ?? ''));
   const [errors, setErrors] = useState([]);
   const [imageError, setImageError] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -279,13 +280,19 @@ export default function EventEditor({ event, data, commit, section, setTab }) {
               >
                 <input
                   id="price"
-                  type="number"
-                  min="1"
-                  step="1"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   required
                   disabled={sold}
-                  value={draft.price}
-                  onChange={(e) => set('price', Number(e.target.value))}
+                  value={priceInput}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+                    const price = Number(digits);
+                    if (!Number.isSafeInteger(price)) return;
+                    setPriceInput(digits);
+                    set('price', price);
+                  }}
                 />
               </Field>
               <Field label="Kapasitas pengunjung">

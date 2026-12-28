@@ -5,7 +5,7 @@ The user approved runnable demos plus Supabase and Midtrans integration setup.
 ## Applications
 
 - Organizer: event list and counts; event editor; six-item accessibility checklist; rectangle venue map editor; schedule changes; requests inbox; manual and camera check-in; tickets.
-- Visitor: event discovery and filters; details and schedule; demo checkout with per-ticket consent; individual QR tickets; communication cards, staff reply and Indonesian speech; venue map; profile and cached demo state.
+- Visitor: event discovery and filters; details and schedule; demo checkout with per-ticket consent; individual QR tickets; communication cards, staff reply and Indonesian speech; venue map; profile and cached demo state; opt-in local event and session reminders with vibration.
 - Shared: constants, validation, totals, content, sample data and domain tests.
 - Integration setup: environment examples, database schema and ownership policies, atomic check-in RPC, server-only payment contract and setup guide.
 

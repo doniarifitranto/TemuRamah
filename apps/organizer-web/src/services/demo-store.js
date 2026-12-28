@@ -73,5 +73,38 @@ export function useDemoStore() {
     pending.current = task.catch((error) => { setStorageError(error.message); });
     return task;
   }
-  return { data, update, storageError, user, refresh, configured };
+  async function removeEvent(eventId) {
+    const task = pending.current.then(async () => {
+      if (!user) throw new Error('Masuk terlebih dahulu.');
+      const { error } = await supabase.rpc('delete_organizer_event', { p_event_id: eventId });
+      if (error) throw error;
+      await refresh(user);
+
+      let imageCleanupFailed = false;
+      for (const bucketName of ['event-covers', 'venue-maps']) {
+        try {
+          const bucket = supabase.storage.from(bucketName);
+          const paths = [];
+          let offset = 0;
+          while (true) {
+            const { data: files, error: listError } = await bucket.list(eventId, { limit: 1000, offset });
+            if (listError) throw listError;
+            paths.push(...files.filter((file) => file.metadata).map((file) => `${eventId}/${file.name}`));
+            if (files.length < 1000) break;
+            offset += files.length;
+          }
+          for (let index = 0; index < paths.length; index += 1000) {
+            const { error: removeError } = await bucket.remove(paths.slice(index, index + 1000));
+            if (removeError) throw removeError;
+          }
+        } catch {
+          imageCleanupFailed = true;
+        }
+      }
+      return { imageCleanupFailed };
+    });
+    pending.current = task.catch((error) => { setStorageError(error.message); });
+    return task;
+  }
+  return { data, update, removeEvent, storageError, user, refresh, configured };
 }

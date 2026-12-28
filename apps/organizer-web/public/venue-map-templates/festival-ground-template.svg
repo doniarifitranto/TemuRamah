@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="980" viewBox="0 0 1000 700">
+  <defs>
+    <pattern id="paving" width="24" height="24" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill="#ede9dd"/>
+      <path d="M0 12H24M12 0V12M0 12V24" fill="none" stroke="#d5d0c2" stroke-width="1"/>
+    </pattern>
+    <pattern id="deck" width="20" height="20" patternUnits="userSpaceOnUse">
+      <rect width="20" height="20" fill="#e5d9bc"/>
+      <path d="M0 5H20M0 15H20" stroke="#cfc29f" stroke-width="1.2"/>
+    </pattern>
+    <pattern id="lawn" width="34" height="34" patternUnits="userSpaceOnUse">
+      <rect width="34" height="34" fill="#e0e8d9"/>
+      <path d="M5 26l3-7 2 5M24 12l3-6 2 5" fill="none" stroke="#bfd0b8" stroke-width="1.3" opacity=".65"/>
+    </pattern>
+    <symbol id="tree" viewBox="-24 -24 48 48">
+      <circle r="20" fill="#c4d5bc" stroke="#a9c2a2" stroke-width="1.6"/>
+      <circle cx="-6" cy="-5" r="12" fill="#d9e4ce" opacity=".85"/>
+      <circle cx="8" cy="3" r="10" fill="#adc7a7" opacity=".8"/>
+      <circle r="3" fill="#799a79"/>
+    </symbol>
+    <symbol id="seat" viewBox="0 0 22 16">
+      <rect x="1" y="1" width="20" height="14" rx="3" fill="#f8f4e8" stroke="#aeb7ac" stroke-width="1.5"/>
+      <path d="M3 10h16" stroke="#aeb7ac" stroke-width="1.3"/>
+    </symbol>
+    <symbol id="stall" viewBox="0 0 94 68">
+      <rect x="3" y="12" width="88" height="52" rx="5" fill="#f7f2e8" stroke="#a8aca1" stroke-width="2"/>
+      <path d="M0 15L10 3h74l10 12z" fill="#c9d4bc" stroke="#8fa18c" stroke-width="2"/>
+      <path d="M14 19v17m16-17v17m16-17v17m16-17v17m16-17v17" stroke="#cbd6c4" stroke-width="5"/>
+    </symbol>
+  </defs>
+
+  <rect width="1000" height="700" fill="#e7ece7"/>
+  <rect x="22" y="22" width="956" height="656" rx="29" fill="#f5f4ee" stroke="#8b9d8e" stroke-width="4"/>
+  <path d="M38 340C165 295 243 315 317 364s172 54 253 12 204-56 392 8v272H38z" fill="url(#lawn)"/>
+  <path d="M35 47h931v275c-96-29-179-20-269 23-101 48-180 17-290-18-129-41-234-16-372 21z" fill="#eef0e5"/>
+
+  <!-- Continuous, step-free circulation from the lower entrance to every zone. -->
+  <path d="M500 671V536Q500 493 467 457L353 338Q327 312 327 270M500 536Q560 500 642 449L846 325Q872 309 872 268M500 536Q446 518 371 501L174 462M500 536Q620 557 747 554" fill="none" stroke="#9c9f8e" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M500 671V536Q500 493 467 457L353 338Q327 312 327 270M500 536Q560 500 642 449L846 325Q872 309 872 268M500 536Q446 518 371 501L174 462M500 536Q620 557 747 554" fill="none" stroke="#f6edcf" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M500 671V536Q500 493 467 457L353 338Q327 312 327 270M500 536Q560 500 642 449L846 325Q872 309 872 268M500 536Q446 518 371 501L174 462M500 536Q620 557 747 554" fill="none" stroke="#d9b65e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 11"/>
+
+  <!-- Large upper-left event pavilion, sized for the existing main-area overlay. -->
+  <rect x="43" y="44" width="688" height="232" rx="19" fill="url(#deck)" stroke="#aa9e81" stroke-width="3"/>
+  <rect x="62" y="59" width="278" height="101" rx="11" fill="#c1b49a" stroke="#857b69" stroke-width="3"/>
+  <rect x="74" y="69" width="254" height="81" rx="7" fill="#d4c6aa" stroke="#f2e8d3" stroke-width="2"/>
+  <path d="M81 83h240M81 137h240" stroke="#9e8f75" stroke-width="2" opacity=".45"/>
+  <path d="M64 171h252M64 193h252M64 215h252M64 237h252" stroke="#c6b692" stroke-width="11" stroke-linecap="round"/>
+  <rect x="377" y="75" width="326" height="172" rx="15" fill="#eee7d7" stroke="#c4bda8" stroke-width="2"/>
+  <path d="M400 105h280M400 145h280M400 185h280M400 225h280" stroke="#d3c8b2" stroke-width="3" stroke-dasharray="15 13"/>
+  <path d="M465 88v146M545 88v146M625 88v146" stroke="#d3c8b2" stroke-width="2" stroke-dasharray="10 13"/>
+
+  <!-- Two right-side vendor courts. -->
+  <rect x="787" y="43" width="172" height="149" rx="15" fill="#e4e9df" stroke="#b5c2b1" stroke-width="2.5"/>
+  <use href="#stall" x="799" y="55" width="74" height="58"/>
+  <use href="#stall" x="874" y="55" width="74" height="58"/>
+  <use href="#stall" x="799" y="119" width="74" height="58"/>
+  <use href="#stall" x="874" y="119" width="74" height="58"/>
+  <rect x="787" y="211" width="172" height="138" rx="15" fill="#e4e9df" stroke="#b5c2b1" stroke-width="2.5"/>
+  <use href="#stall" x="799" y="223" width="74" height="54"/>
+  <use href="#stall" x="874" y="223" width="74" height="54"/>
+  <use href="#stall" x="799" y="284" width="74" height="54"/>
+  <use href="#stall" x="874" y="284" width="74" height="54"/>
+
+  <!-- Accessible services, seating, and a quieter garden; all remain unlabeled. -->
+  <rect x="65" y="398" width="165" height="123" rx="15" fill="#e0e7e8" stroke="#a1b2b6" stroke-width="2.5"/>
+  <rect x="79" y="413" width="62" height="92" rx="7" fill="#f7faf8" stroke="#b7c6c7" stroke-width="2"/>
+  <rect x="153" y="413" width="62" height="92" rx="7" fill="#f7faf8" stroke="#b7c6c7" stroke-width="2"/>
+  <circle cx="110" cy="449" r="11" fill="none" stroke="#7b9ba4" stroke-width="3"/>
+  <path d="M110 460v23m0-14h18l7 17" fill="none" stroke="#7b9ba4" stroke-width="3" stroke-linecap="round"/>
+  <rect x="260" y="390" width="181" height="125" rx="15" fill="#e9e6d8" stroke="#bcb49f" stroke-width="2.5"/>
+  <use href="#seat" x="278" y="412" width="38" height="27"/>
+  <use href="#seat" x="332" y="412" width="38" height="27"/>
+  <use href="#seat" x="386" y="412" width="38" height="27"/>
+  <use href="#seat" x="278" y="458" width="38" height="27"/>
+  <use href="#seat" x="332" y="458" width="38" height="27"/>
+  <use href="#seat" x="386" y="458" width="38" height="27"/>
+  <rect x="725" y="469" width="220" height="148" rx="31" fill="#d8e5d5" stroke="#9fb69e" stroke-width="2.5"/>
+  <path d="M746 550q69-68 169 0" fill="none" stroke="#f3efdf" stroke-width="21" stroke-linecap="round"/>
+  <use href="#tree" x="739" y="475" width="47" height="47"/>
+  <use href="#tree" x="877" y="486" width="47" height="47"/>
+  <use href="#tree" x="767" y="565" width="47" height="47"/>
+  <use href="#tree" x="886" y="563" width="47" height="47"/>
+  <rect x="796" y="389" width="139" height="64" rx="12" fill="#e3e9e7" stroke="#aab9b8" stroke-width="2.5"/>
+  <path d="M849 402v38m-19-19h38" stroke="#96a9aa" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Lower entry court and clear gate. -->
+  <rect x="326" y="603" width="348" height="75" rx="18" fill="url(#paving)" stroke="#b9b7ab" stroke-width="2.5"/>
+  <path d="M364 620v40m272-40v40M364 620h272" fill="none" stroke="#82988c" stroke-width="8" stroke-linecap="round"/>
+  <path d="M418 644h164" stroke="#d0ab55" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Trees frame the site without covering important mapping zones. -->
+  <use href="#tree" x="32" y="291" width="52" height="52"/>
+  <use href="#tree" x="91" y="331" width="42" height="42"/>
+  <use href="#tree" x="181" y="307" width="48" height="48"/>
+  <use href="#tree" x="662" y="308" width="46" height="46"/>
+  <use href="#tree" x="738" y="340" width="43" height="43"/>
+  <use href="#tree" x="30" y="562" width="50" height="50"/>
+  <use href="#tree" x="106" y="570" width="41" height="41"/>
+  <use href="#tree" x="206" y="605" width="45" height="45"/>
+  <use href="#tree" x="913" y="628" width="47" height="47"/>
+  <use href="#tree" x="677" y="623" width="39" height="39"/>
+  <path d="M38 341h926M38 659h284m356 0h286" stroke="#b9c5ba" stroke-width="2" stroke-dasharray="5 10" opacity=".65"/>
+</svg>

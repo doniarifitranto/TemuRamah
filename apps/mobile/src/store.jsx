@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { AppState, Linking } from 'react-native';
 import { loadData } from '@temuramah/shared/backend';
 import { configured, supabase } from './supabase';
+import { loadReminderSetting, saveReminderSetting, listenForReminderNotifications, reconcileReminders } from './reminders';
 
 const Context = createContext(null);
 const empty = { events: [], areas: [], sessions: [], tickets: [], orders: [], requests: [], changes: [], wishlist: [], profileNeeds: [], updatedAt: new Date().toISOString() };
@@ -9,8 +10,11 @@ export function DemoProvider({ children }) {
   const [data, setData] = useState(configured ? null : empty);
   const [error, setError] = useState(configured ? '' : 'Supabase belum dikonfigurasi.');
   const [user, setUser] = useState(null);
+  const [remindersEnabled, setRemindersEnabled] = useState(null);
+  const [reminderError, setReminderError] = useState('');
   const userRef = useRef(null);
   const latest = useRef(empty);
+  const reminderQueue = useRef(Promise.resolve());
   async function refresh(currentUser = userRef.current) {
     if (!supabase) return;
     try {
@@ -20,7 +24,7 @@ export function DemoProvider({ children }) {
       if (preferenceError) throw preferenceError;
       const { data: orders, error: ordersError } = currentUser ? await supabase.from('orders').select('id,event_id,status,created_at').eq('user_id', currentUser.id) : { data: [] };
       if (ordersError) throw ordersError;
-      const next = { ...loaded,
+      const next = { ...loaded, loadedForUser: currentUser?.id || null,
         events: loaded.events.filter((event) => visible.has(event.id)),
         areas: loaded.areas.filter((area) => visible.has(area.eventId)),
         sessions: loaded.sessions.filter((session) => visible.has(session.eventId)),
@@ -59,6 +63,33 @@ export function DemoProvider({ children }) {
     const app = AppState.addEventListener('change', (state) => { if (state === 'active') refresh(); });
     return () => { active = false; listener.subscription.unsubscribe(); app.remove(); link.remove(); };
   }, []);
+  useEffect(() => listenForReminderNotifications(), []);
+  useEffect(() => {
+    let active = true;
+    setRemindersEnabled(null);
+    if (!user?.id) {
+      setRemindersEnabled(false);
+      return () => { active = false; };
+    }
+    loadReminderSetting(user.id)
+      .then((enabled) => { if (active) setRemindersEnabled(enabled); })
+      .catch((problem) => { if (active) { setReminderError(problem.message); setRemindersEnabled(false); } });
+    return () => { active = false; };
+  }, [user?.id]);
+  useEffect(() => {
+    if (remindersEnabled === null || !data || data.loadedForUser !== (user?.id || null)) return;
+    reminderQueue.current = reminderQueue.current
+      .catch(() => {})
+      .then(() => reconcileReminders(data, user?.id, remindersEnabled))
+      .then(() => setReminderError(''))
+      .catch((problem) => setReminderError(problem.message));
+  }, [data, user?.id, remindersEnabled]);
+  async function setReminders(enabled) {
+    if (!user) throw new Error('Masuk untuk mengatur pengingat acara.');
+    await saveReminderSetting(user.id, enabled);
+    setReminderError('');
+    setRemindersEnabled(enabled);
+  }
   async function update(change) {
     if (!user) throw new Error('Masuk untuk menyimpan preferensi.');
     const next = typeof change === 'function' ? change(latest.current) : change;
@@ -68,6 +99,6 @@ export function DemoProvider({ children }) {
     setData(latest.current);
     return latest.current;
   }
-  return <Context.Provider value={{ data, update, error, signedIn: Boolean(user), user, refresh, configured }} >{children}</Context.Provider>;
+  return <Context.Provider value={{ data, update, error, signedIn: Boolean(user), user, refresh, configured, remindersEnabled: !!remindersEnabled, remindersReady: remindersEnabled !== null, reminderError, setReminders }} >{children}</Context.Provider>;
 }
 export const useDemo = () => useContext(Context);
