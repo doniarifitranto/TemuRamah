@@ -1,15 +1,17 @@
 import React, { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { BrandLockup } from '../src/brand-hero';
 import { LoginPanel } from '../src/auth';
 import { useDemo } from '../src/store';
-import { Screen, Heading, Muted, useTheme, s } from '../src/ui';
+import { colors } from '../src/ui';
 
 export default function AuthScreen() {
   const { signedIn } = useDemo();
   const { next, id } = useLocalSearchParams();
-  const c = useTheme();
   const fallback = next === 'checkout' && typeof id === 'string'
     ? `/checkout/${id}`
     : next === 'profile' ? '/(tabs)/profile' : '/(tabs)/tickets';
@@ -20,22 +22,21 @@ export default function AuthScreen() {
     else router.replace(fallback);
   }, [signedIn, fallback]);
 
-  return (
-    <Screen top>
+  return <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.brandDeep }}>
+    <StatusBar style="light" />
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingBottom: 28 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Kembali"
         onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/tickets')}
-        style={[s.row, { minHeight: 48, alignSelf: 'flex-start', gap: 8 }]}
+        style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginTop: 6, marginLeft: -10 }}
       >
-        <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="arrow-back" size={24} color={c.ink} />
-        </View>
-        <Muted>Kembali</Muted>
+        <Ionicons name="arrow-back" size={23} color={colors.surface} />
       </Pressable>
-      <Heading>Masuk ke TemuRamah</Heading>
-      <Muted>Masuk untuk melihat tiket dan melanjutkan pemesanan.</Muted>
+      <View style={{ alignItems: 'center', marginTop: 38, marginBottom: 24 }}>
+        <BrandLockup />
+      </View>
       <LoginPanel />
-    </Screen>
-  );
+    </ScrollView>
+  </SafeAreaView>;
 }

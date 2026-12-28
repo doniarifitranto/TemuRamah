@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { View, ScrollView, Pressable, useWindowDimensions } from 'react-native';
+import { View, ScrollView, Pressable, Text, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,7 +18,11 @@ import {
 } from '@temuramah/shared';
 import { useDemo } from './store';
 import { supabase } from './supabase';
+import { groupTicketsByOrder } from './ticket-groups';
+import { BrandHero } from './brand-hero';
+import { PageHeader } from './page-header';
 import {
+  colors,
   Screen,
   Heading,
   Body,
@@ -25,6 +31,7 @@ import {
   Panel,
   Notice,
   Check,
+  Chip,
   Loading,
   Empty,
   useTheme,
@@ -82,7 +89,7 @@ export function CheckoutScreen() {
   return (
     <Screen scroll={false}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.screen, { paddingBottom: 28 }]}>
-      <Heading>{event.name}</Heading>
+      <PageHeader title="Pesan tiket" subtitle={event.name} />
       <Muted>{eventDate(event.startsAt, event.timeZone)} · Regular</Muted>
       <View style={{ alignSelf: 'flex-start', borderRadius: 18, backgroundColor: c.soft, paddingHorizontal: 12, paddingVertical: 6 }}><Muted>Mode uji coba Midtrans</Muted></View>
       <Muted>Tiket muncul setelah pembayaran dikonfirmasi.</Muted>
@@ -201,8 +208,40 @@ export function CheckoutScreen() {
     </Screen>
   );
 }
+function TicketBookingCard({ group }) {
+  const c = useTheme();
+  const { event, tickets } = group;
+  const validCount = tickets.filter((ticket) => ticket.status === 'Valid').length;
+  let status = TICKET_STATUS[tickets[0].status];
+  if (event?.status === 'Cancelled') status = 'Acara dibatalkan';
+  else if (event?.status === 'Postponed') status = 'Acara ditunda';
+  else if (!group.upcoming && Date.parse(event?.endsAt) <= Date.now()) status = 'Acara selesai';
+  else if (validCount === tickets.length) status = 'Berlaku';
+  else if (validCount > 0) status = `${validCount} dari ${tickets.length} berlaku`;
+  else if (tickets.every((ticket) => ticket.status === 'Used')) status = 'Sudah digunakan';
+
+  return <Panel>
+    <View style={s.between}>
+      <Muted>Regular · pesanan</Muted>
+      <View style={{ backgroundColor: c.soft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}>
+        <Body style={{ fontSize: 12, fontWeight: '700' }}>{tickets.length} tiket</Body>
+      </View>
+    </View>
+    <Heading small>{event?.name || 'Acara'}</Heading>
+    <Muted>{event ? `${eventDate(event.startsAt, event.timeZone)} · ${event.city}` : 'Acara tidak tersedia'}</Muted>
+    <Body style={{ fontWeight: '600', fontSize: 12 }}>{status}</Body>
+    <Button icon="qr-code-outline" accessibilityLabel={`${group.upcoming ? 'Buka' : 'Lihat detail'} ${tickets.length} tiket untuk ${event?.name || 'acara'}`} onPress={() => router.push(`/tickets/${tickets[0].id}`)}>
+      {group.upcoming ? 'Buka' : 'Lihat detail'} {tickets.length > 1 ? `${tickets.length} tiket` : 'tiket'}
+    </Button>
+    <Button secondary icon="map-outline" onPress={() => router.push(`/map/${tickets[0].eventId}`)}>
+      Denah lokasi
+    </Button>
+  </Panel>;
+}
+
 export function TicketsScreen() {
   const { data, signedIn, user, refresh, error } = useDemo();
+  const { height } = useWindowDimensions();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState('');
   async function refreshTickets() {
@@ -213,24 +252,35 @@ export function TicketsScreen() {
     setRefreshMessage(success ? 'Status tiket sudah diperbarui.' : 'Gagal memperbarui status tiket. Periksa koneksi lalu coba lagi.');
     setRefreshing(false);
   }
-  if (!data) return <Loading />;
+  if (!data) return <Loading top />;
   if (!signedIn)
     return (
-      <Screen tab>
-        <Empty title="Masuk untuk melihat tiket">
-          Tiket dan status pembayaran Anda tersedia setelah masuk.
-        </Empty>
-        <Button onPress={() => router.push({ pathname: '/auth', params: { next: 'tickets' } })}>Masuk atau daftar</Button>
-      </Screen>
+      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.brandDeep }}>
+        <StatusBar style="light" />
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+          <BrandHero height={Math.min(420, Math.max(290, height * 0.5))} />
+          <View style={{ flex: 1, marginTop: -18, paddingHorizontal: 28, paddingTop: 32, paddingBottom: 32, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: '#1d2630', alignItems: 'center', justifyContent: 'space-between', gap: 26 }}>
+            <PageHeader dark center title="Tiket Anda, siap saat dibutuhkan" subtitle="Masuk untuk melihat tiket, status pembayaran, dan detail acara Anda." style={{ maxWidth: 300 }} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Masuk atau daftar untuk melihat tiket"
+              onPress={() => router.push({ pathname: '/auth', params: { next: 'tickets' } })}
+              style={{ minHeight: 56, width: '100%', borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Text style={{ color: colors.ink, fontSize: 15, fontWeight: '700' }}>Masuk atau daftar</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     );
   const tickets = data.tickets.filter(
     (ticket) => ticket.userId === user?.id,
   );
+  const bookings = groupTicketsByOrder(tickets, data.events);
   const pendingOrders = data.orders.filter((order) => order.status === 'Pending' && !data.orders.some((other) => other.event_id === order.event_id && other.status === 'Paid' && Date.parse(other.created_at) > Date.parse(order.created_at)));
   return (
-    <Screen tab refreshing={refreshing} onRefresh={refreshTickets}>
-      <Heading>Tiket saya</Heading>
-      <Muted>Tiket tersimpan di perangkat untuk digunakan tanpa koneksi.</Muted>
+    <Screen top tab refreshing={refreshing} onRefresh={refreshTickets}>
+      <PageHeader title="Tiket saya" subtitle="Tiket tersimpan di perangkat untuk digunakan tanpa koneksi." />
       <Muted>Tarik ke bawah untuk memperbarui. Terakhir diperbarui {eventDate(data.updatedAt)} pukul {eventTime(data.updatedAt)} WIB.</Muted>
       {!!refreshMessage && <Notice error={!!error}>{refreshMessage}</Notice>}
       {pendingOrders.map((order) => (
@@ -242,49 +292,11 @@ export function TicketsScreen() {
         </Empty>
       )}
       {[
-        ['Akan datang', tickets.filter((ticket) => ticket.status === 'Valid' && Date.parse(data.events.find((item) => item.id === ticket.eventId)?.endsAt) > Date.now())],
-        ['Riwayat', tickets.filter((ticket) => ticket.status !== 'Valid' || Date.parse(data.events.find((item) => item.id === ticket.eventId)?.endsAt) <= Date.now())],
-      ].map(([section, sectionTickets]) => sectionTickets.length > 0 && <React.Fragment key={section}>
+        ['Akan datang', bookings.filter((booking) => booking.upcoming)],
+        ['Riwayat', bookings.filter((booking) => !booking.upcoming)],
+      ].map(([section, sectionBookings]) => sectionBookings.length > 0 && <React.Fragment key={section}>
         <Heading small>{section}</Heading>
-        {sectionTickets.map((ticket) => {
-        const event = data.events.find((item) => item.id === ticket.eventId);
-        return (
-          <Panel key={ticket.id}>
-            <View style={s.between}>
-              <Muted>
-                Regular · pesanan{' '}
-                {
-                  tickets.filter((item) => item.orderId === ticket.orderId)
-                    .length
-                }{' '}
-                tiket
-              </Muted>
-              <Body style={{ fontWeight: '600', fontSize: 12 }}>
-                {TICKET_STATUS[ticket.status]}
-              </Body>
-            </View>
-            <Heading small>{event?.name}</Heading>
-            <Muted>
-              {event && eventDate(event.startsAt, event.timeZone)} ·{' '}
-              {event?.city}
-            </Muted>
-            <Body style={{ fontWeight: '600' }}>{ticket.code}</Body>
-            {ticket.status === 'Valid' && Date.parse(event?.endsAt) > Date.now() && <Button
-              icon="qr-code-outline"
-              onPress={() => router.push(`/tickets/${ticket.id}`)}
-            >
-              Buka tiket
-            </Button>}
-            <Button
-              secondary
-              icon="map-outline"
-              onPress={() => router.push(`/map/${ticket.eventId}`)}
-            >
-              Denah lokasi
-            </Button>
-          </Panel>
-        );
-        })}
+        {sectionBookings.map((booking) => <TicketBookingCard key={booking.id} group={booking} />)}
       </React.Fragment>)}
     </Screen>
   );
@@ -294,11 +306,13 @@ export function TicketScreen() {
   const { data, signedIn, user } = useDemo();
   const { width } = useWindowDimensions();
   const c = useTheme();
+  const [selectedTicketId, setSelectedTicketId] = useState(id);
+  React.useEffect(() => setSelectedTicketId(id), [id]);
   if (!data) return <Loading />;
-  const ticket = data.tickets.find(
+  const openedTicket = data.tickets.find(
     (item) => item.id === id && item.userId === user?.id,
   );
-  if (!ticket || !signedIn)
+  if (!openedTicket || !signedIn)
     return (
       <Screen>
         <Empty title="Tiket tidak tersedia" />
@@ -307,14 +321,34 @@ export function TicketScreen() {
         </Button>
       </Screen>
     );
+  const orderTickets = data.tickets
+    .filter((item) => (openedTicket.orderId ? item.orderId === openedTicket.orderId : item.id === openedTicket.id) && item.userId === user.id)
+    .sort((a, b) => a.code.localeCompare(b.code));
+  const ticket = orderTickets.find((item) => item.id === selectedTicketId) || openedTicket;
+  const ticketNumber = orderTickets.findIndex((item) => item.id === ticket.id) + 1;
   const event = data.events.find((item) => item.id === ticket.eventId);
-  const request = data.requests.find((item) => item.ticketId === id);
+  const request = data.requests.find((item) => item.ticketId === ticket.id);
   const valid =
     ticket.status === 'Valid' &&
     event?.status === 'Published' &&
     Date.parse(event.endsAt) > Date.now();
   return (
     <Screen>
+      <PageHeader title="Detail tiket" subtitle={event?.name} />
+      {orderTickets.length > 1 && <Panel>
+        <View style={s.between}>
+          <Heading small>{orderTickets.length} tiket dalam pesanan ini</Heading>
+          <Muted>Tiket {ticketNumber} dari {orderTickets.length}</Muted>
+        </View>
+        <View style={s.wrap}>
+          {orderTickets.map((item, index) => <Chip
+            key={item.id}
+            label={`Tiket ${index + 1}`}
+            selected={ticket.id === item.id}
+            onPress={() => setSelectedTicketId(item.id)}
+          />)}
+        </View>
+      </Panel>}
       {valid && <Notice>Tunjukkan QR ini saat check-in. Status tiket diperbarui melalui akun Anda.</Notice>}
       <Panel style={{ alignItems: 'center', paddingVertical: 28 }}>
         <View

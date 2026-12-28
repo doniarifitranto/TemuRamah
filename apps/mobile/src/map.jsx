@@ -14,6 +14,7 @@ import Svg, {
 } from 'react-native-svg';
 import { AREA_TYPES } from '@temuramah/shared';
 import { useDemo } from './store';
+import { PageHeader } from './page-header';
 import {
   Screen,
   Heading,
@@ -55,7 +56,7 @@ export default function MapScreen() {
   const area = areas.find((item) => item.id === selected);
   return (
     <Screen>
-      <Heading>{event?.venueName || 'Denah lokasi'}</Heading>
+      <PageHeader title="Denah lokasi" subtitle={event?.venueName} />
       <Notice>
         Denah area statis. Tidak menunjukkan posisi Anda atau petunjuk arah
         langsung.

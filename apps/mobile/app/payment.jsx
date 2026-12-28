@@ -3,6 +3,7 @@ import { View, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import { Button, Notice } from '../src/ui';
+import { PageHeader } from '../src/page-header';
 import { useDemo } from '../src/store';
 
 export default function Payment() {
@@ -19,6 +20,9 @@ export default function Payment() {
   const valid = typeof url === 'string' && url.startsWith('https://app.sandbox.midtrans.com/');
   if (!valid) return <Notice error>Alamat pembayaran tidak valid.</Notice>;
   return <View style={{ flex: 1 }}>
+    <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 }}>
+      <PageHeader title="Pembayaran aman" />
+    </View>
     <Notice>Setelah menyelesaikan langkah di Midtrans, kembali ke tiket. Pembayaran yang masih diproses akan tampil sebagai menunggu konfirmasi.</Notice>
     <Button secondary onPress={backToTickets}>Kembali ke tiket dan periksa status</Button>
     {Platform.OS === 'web' ? <Button onPress={() => window.open(url, '_blank', 'noopener,noreferrer')}>Buka Midtrans Sandbox</Button> : <WebView style={{ flex: 1 }} source={{ uri: url }} startInLoadingState onShouldStartLoadWithRequest={(request) => {

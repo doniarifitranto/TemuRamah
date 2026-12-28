@@ -15,6 +15,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import * as Speech from 'expo-speech';
 import { COMMUNICATION_CARDS } from '@temuramah/shared';
 import { usePinnedIdentity } from './identity';
+import { PageHeader } from './page-header';
 const cardIcons = {
   nonverbal: 'chatbubbles-outline',
   deaf: 'ear-outline',
@@ -237,8 +238,8 @@ export default function CommunicationScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="Kembali" onPress={() => router.back()} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="arrow-back" size={24} color={c.ink} />
         </Pressable>
-        <Heading small>Kartu komunikasi</Heading>
       </View>
+      <PageHeader title="Kartu komunikasi" />
       <Muted>
         Pilih pesan dan tunjukkan layar kepada petugas. Dapat digunakan tanpa
         akun dan tanpa koneksi.
