@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
+import { useKeepAwake } from 'expo-keep-awake';
 import { Ionicons } from '@expo/vector-icons';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import {
   NEEDS,
   REQUEST_STATUS,
@@ -14,7 +16,6 @@ import {
 } from '@temuramah/shared';
 import { useDemo } from './store';
 import { supabase } from './supabase';
-import { LoginPanel } from './auth';
 import {
   Screen,
   Heading,
@@ -29,9 +30,16 @@ import {
   useTheme,
   s,
 } from './ui';
+function ActiveTicketQr({ code, width }) {
+  useKeepAwake();
+  return <View accessible accessibilityLabel={`Kode QR tiket ${code}`} style={{ padding: 20, backgroundColor: '#fff', marginVertical: 10 }}>
+    <QRCode value={code} size={Math.min(240, width - 120)} color="#000000" backgroundColor="#ffffff" quietZone={4} />
+  </View>;
+}
 export function CheckoutScreen() {
   const { id } = useLocalSearchParams();
   const { data, update, signedIn } = useDemo();
+  const c = useTheme();
   const [quantity, setQuantity] = useState(1),
     [needs, setNeeds] = useState(null),
     [consent, setConsent] = useState(false),
@@ -55,7 +63,13 @@ export function CheckoutScreen() {
     setError('');
     try {
       const { data: result, error: paymentError } = await supabase.functions.invoke('create-checkout', { body: { eventId: id, quantity, needs: choices, consent } });
-      if (paymentError) throw paymentError;
+      if (paymentError) {
+        if (paymentError instanceof FunctionsHttpError) {
+          const details = await paymentError.context.json().catch(() => null);
+          throw new Error(details?.error || paymentError.message);
+        }
+        throw paymentError;
+      }
       if (!result?.redirectUrl) throw new Error(result?.error || 'Sesi pembayaran tidak tersedia.');
       if (saveProfile) await update((current) => ({ ...current, profileNeeds: [...choices[0]] }));
       router.push({ pathname: '/payment', params: { url: result.redirectUrl } });
@@ -66,45 +80,47 @@ export function CheckoutScreen() {
     }
   }
   return (
-    <Screen>
+    <Screen scroll={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.screen, { paddingBottom: 28 }]}>
       <Heading>{event.name}</Heading>
       <Muted>{eventDate(event.startsAt, event.timeZone)} · Regular</Muted>
-      <Notice>
-        Pembayaran diproses melalui Midtrans Sandbox. Tiket muncul setelah pembayaran dikonfirmasi.
-      </Notice>
+      <View style={{ alignSelf: 'flex-start', borderRadius: 18, backgroundColor: c.soft, paddingHorizontal: 12, paddingVertical: 6 }}><Muted>Mode uji coba Midtrans</Muted></View>
+      <Muted>Tiket muncul setelah pembayaran dikonfirmasi.</Muted>
       {!signedIn ? (
-        <LoginPanel />
+        <Panel>
+          <Heading small>Masuk untuk melanjutkan</Heading>
+          <Muted>Masuk atau buat akun sebelum memilih jumlah tiket dan kebutuhan akses.</Muted>
+          <Button onPress={() => router.push({ pathname: '/auth', params: { next: 'checkout', id } })}>Masuk atau daftar</Button>
+        </Panel>
       ) : (
         <>
           <Panel>
             <View style={s.between}>
               <Body>Jumlah tiket</Body>
               <View style={s.row}>
-                <Button
-                  secondary
+                <Pressable
                   disabled={quantity === 1}
+                  accessibilityRole="button"
                   accessibilityLabel="Kurangi jumlah tiket"
                   onPress={() => {
                     setQuantity(quantity - 1);
                     setNeeds(choices.slice(0, -1));
                   }}
-                >
-                  −
-                </Button>
+                  style={{ width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: quantity === 1 ? '#aeb7bb' : '#69757c', alignItems: 'center', justifyContent: 'center', opacity: quantity === 1 ? 0.5 : 1 }}
+                ><Ionicons name="remove" size={22} color={c.ink} /></Pressable>
                 <Body style={{ fontSize: 21, fontWeight: '700' }}>
                   {quantity}
                 </Body>
-                <Button
-                  secondary
+                <Pressable
                   disabled={quantity === 5}
+                  accessibilityRole="button"
                   accessibilityLabel="Tambah jumlah tiket"
                   onPress={() => {
                     setQuantity(quantity + 1);
                     setNeeds([...choices, [...data.profileNeeds]]);
                   }}
-                >
-                  +
-                </Button>
+                  style={{ width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: quantity === 5 ? '#aeb7bb' : '#69757c', alignItems: 'center', justifyContent: 'center', opacity: quantity === 5 ? 0.5 : 1 }}
+                ><Ionicons name="add" size={22} color={c.ink} /></Pressable>
               </View>
             </View>
             <Muted>Maksimal 5 tiket. Setiap tiket memiliki QR sendiri.</Muted>
@@ -169,16 +185,19 @@ export function CheckoutScreen() {
               <Heading small>Total</Heading>
               <Heading small>{money(total.total)}</Heading>
             </View>
-            {!!error && <Notice error>{error}</Notice>}
-            <Button disabled={busy} onPress={buy}>
-              {busy ? 'Menyiapkan pembayaran…' : 'Lanjut ke pembayaran'}
-            </Button>
-            <Button secondary disabled={busy} onPress={() => router.back()}>
-              Batalkan pemesanan
-            </Button>
           </Panel>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><Muted style={{ textDecorationLine: 'underline' }}>Batal dan kembali ke acara</Muted></Pressable>
         </>
       )}
+      </ScrollView>
+      {signedIn && <View style={{ backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, gap: 8 }}>
+        {!!error && <Notice error>{error}</Notice>}
+        <View style={s.between}><Muted>Total {quantity} tiket</Muted><Body style={{ fontSize: 20, fontWeight: '700' }}>{money(total.total)}</Body></View>
+        <Button disabled={busy || (choices.some((value) => value.length > 0) && !consent)} onPress={buy}>
+          {busy ? 'Menyiapkan pembayaran…' : 'Lanjut ke pembayaran'}
+        </Button>
+        {choices.some((value) => value.length > 0) && !consent && <Muted>Setujui pembagian kebutuhan akses untuk melanjutkan.</Muted>}
+      </View>}
     </Screen>
   );
 }
@@ -197,14 +216,11 @@ export function TicketsScreen() {
   if (!data) return <Loading />;
   if (!signedIn)
     return (
-      <Screen>
+      <Screen tab>
         <Empty title="Masuk untuk melihat tiket">
-          Kartu komunikasi tetap dapat digunakan tanpa akun.
+          Tiket dan status pembayaran Anda tersedia setelah masuk.
         </Empty>
-        <LoginPanel />
-        <Button secondary onPress={() => router.push('/communication')}>
-          Kartu komunikasi
-        </Button>
+        <Button onPress={() => router.push({ pathname: '/auth', params: { next: 'tickets' } })}>Masuk atau daftar</Button>
       </Screen>
     );
   const tickets = data.tickets.filter(
@@ -212,23 +228,25 @@ export function TicketsScreen() {
   );
   const pendingOrders = data.orders.filter((order) => order.status === 'Pending' && !data.orders.some((other) => other.event_id === order.event_id && other.status === 'Paid' && Date.parse(other.created_at) > Date.parse(order.created_at)));
   return (
-    <Screen>
-      <Heading>Perjalanan dimulai di sini.</Heading>
+    <Screen tab refreshing={refreshing} onRefresh={refreshTickets}>
+      <Heading>Tiket saya</Heading>
       <Muted>Tiket tersimpan di perangkat untuk digunakan tanpa koneksi.</Muted>
-      <Notice>
-        Status diperbarui {eventDate(data.updatedAt)} pukul {eventTime(data.updatedAt)} WIB. Muat ulang untuk memeriksa pembayaran terbaru.
-      </Notice>
-      <Button secondary disabled={refreshing} onPress={refreshTickets}>{refreshing ? 'Memperbarui status…' : 'Perbarui status tiket'}</Button>
+      <Muted>Tarik ke bawah untuk memperbarui. Terakhir diperbarui {eventDate(data.updatedAt)} pukul {eventTime(data.updatedAt)} WIB.</Muted>
       {!!refreshMessage && <Notice error={!!error}>{refreshMessage}</Notice>}
       {pendingOrders.map((order) => (
-        <Notice key={order.id}>Pembayaran menunggu konfirmasi Midtrans. Perbarui status setelah pembayaran selesai.</Notice>
+        <Notice key={order.id}>Pembayaran menunggu konfirmasi Midtrans. Tarik ke bawah setelah pembayaran selesai.</Notice>
       ))}
       {!tickets.length && (
         <Empty title="Belum ada tiket">
           Jelajahi acara dan pesan tiket pertama Anda.
         </Empty>
       )}
-      {tickets.map((ticket) => {
+      {[
+        ['Akan datang', tickets.filter((ticket) => ticket.status === 'Valid' && Date.parse(data.events.find((item) => item.id === ticket.eventId)?.endsAt) > Date.now())],
+        ['Riwayat', tickets.filter((ticket) => ticket.status !== 'Valid' || Date.parse(data.events.find((item) => item.id === ticket.eventId)?.endsAt) <= Date.now())],
+      ].map(([section, sectionTickets]) => sectionTickets.length > 0 && <React.Fragment key={section}>
+        <Heading small>{section}</Heading>
+        {sectionTickets.map((ticket) => {
         const event = data.events.find((item) => item.id === ticket.eventId);
         return (
           <Panel key={ticket.id}>
@@ -251,12 +269,12 @@ export function TicketsScreen() {
               {event?.city}
             </Muted>
             <Body style={{ fontWeight: '600' }}>{ticket.code}</Body>
-            <Button
+            {ticket.status === 'Valid' && Date.parse(event?.endsAt) > Date.now() && <Button
               icon="qr-code-outline"
               onPress={() => router.push(`/tickets/${ticket.id}`)}
             >
               Buka tiket
-            </Button>
+            </Button>}
             <Button
               secondary
               icon="map-outline"
@@ -266,7 +284,8 @@ export function TicketsScreen() {
             </Button>
           </Panel>
         );
-      })}
+        })}
+      </React.Fragment>)}
     </Screen>
   );
 }
@@ -296,9 +315,7 @@ export function TicketScreen() {
     Date.parse(event.endsAt) > Date.now();
   return (
     <Screen>
-      <Notice>
-        Tunjukkan QR ini saat check-in. Status tiket diperbarui melalui akun Anda.
-      </Notice>
+      {valid && <Notice>Tunjukkan QR ini saat check-in. Status tiket diperbarui melalui akun Anda.</Notice>}
       <Panel style={{ alignItems: 'center', paddingVertical: 28 }}>
         <View
           style={[
@@ -313,39 +330,28 @@ export function TicketScreen() {
         >
           <Ionicons
             name={
-              valid ? 'checkmark-circle-outline' : 'information-circle-outline'
+              valid ? 'checkmark-circle-outline' : ticket.status === 'Used' ? 'checkmark-done-circle-outline' : 'information-circle-outline'
             }
             size={18}
             color={c.ink}
           />
           <Body style={{ fontWeight: '600' }}>
-            {TICKET_STATUS[ticket.status]}
+            {ticket.status === 'Used' ? 'Sudah digunakan' : TICKET_STATUS[ticket.status]}
           </Body>
         </View>
+        {ticket.usedAt && <Muted>Tiket sudah digunakan pada {eventTime(ticket.usedAt)} WIB.</Muted>}
         <Heading small>{event?.name}</Heading>
         <Muted>
           {event && eventDate(event.startsAt, event.timeZone)} ·{' '}
           {event?.venueName}
         </Muted>
         {valid ? (
-          <View
-            accessible
-            accessibilityLabel={`Kode QR tiket ${ticket.code}`}
-            style={{ padding: 20, backgroundColor: '#fff', marginVertical: 10 }}
-          >
-            <QRCode
-              value={ticket.code}
-              size={Math.min(240, width - 120)}
-              color="#000000"
-              backgroundColor="#ffffff"
-              quietZone={4}
-            />
-          </View>
-        ) : (
+          <ActiveTicketQr code={ticket.code} width={width} />
+        ) : ticket.status !== 'Used' ? (
           <Notice>
             QR tidak tersedia untuk tiket atau acara dengan status ini.
           </Notice>
-        )}
+        ) : null}
         <Body
           style={{
             fontSize: 19,
@@ -357,12 +363,7 @@ export function TicketScreen() {
           {ticket.code}
         </Body>
         <Muted>Regular · 1 pengunjung</Muted>
-        <Body style={{ textAlign: 'center' }}>
-          Tunjukkan kode QR kepada petugas di area Registrasi.
-        </Body>
-        {ticket.usedAt && (
-          <Muted>Check-in: {eventTime(ticket.usedAt)} WIB</Muted>
-        )}
+        {valid && <Body style={{ textAlign: 'center' }}>Tunjukkan kode QR kepada petugas di area Registrasi.</Body>}
       </Panel>
       {request && (
         <Panel>

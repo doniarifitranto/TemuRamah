@@ -5,6 +5,9 @@
     "version": "0.1.0",
     "scheme": "temuramah",
     "orientation": "default",
+    "experiments": {
+      "autolinkingModuleResolution": true
+    },
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "id.temuramah.visitor"
@@ -12,12 +15,36 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      ["expo-splash-screen", { "backgroundColor": "#f6f7f8", "image": "./assets/splash.png", "imageWidth": 300, "resizeMode": "contain" }],
-      ["expo-web-browser", { "experimentalLauncherActivity": false }]
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#f6f7f8",
+          "image": "./assets/splash.png",
+          "imageWidth": 300,
+          "resizeMode": "contain"
+        }
+      ],
+      [
+        "expo-web-browser",
+        {
+          "experimentalLauncherActivity": false
+        }
+      ]
     ],
     "web": {
       "bundler": "metro",
       "output": "single"
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "f7795a2c-f8bb-47ae-8e2c-95a493a59ea7"
+      }
+    },
+    "owner": "dondon0909"
   }
 }

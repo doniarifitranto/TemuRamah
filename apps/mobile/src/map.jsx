@@ -41,7 +41,7 @@ export default function MapScreen() {
   const c = useTheme();
   const [filter, setFilter] = useState('all'),
     [selected, setSelected] = useState(initialArea || null),
-    [highContrast, setHighContrast] = useState(false);
+    [highContrast, setHighContrast] = useState(true);
   if (!data) return <Loading />;
   const event = data.events.find((item) => item.id === id);
   const areas = data.areas.filter((area) => area.eventId === id);
@@ -83,7 +83,7 @@ export default function MapScreen() {
       />
       <View
         style={{
-          backgroundColor: '#eef1f2',
+          backgroundColor: highContrast ? '#26323a' : '#eef1f2',
           borderRadius: 10,
           overflow: 'hidden',
           borderWidth: 1,
@@ -91,26 +91,20 @@ export default function MapScreen() {
           aspectRatio: 1.3,
         }}
       >
-        <Svg width="100%" height="100%" viewBox="0 0 1000 700">
+        <Svg width="100%" height="100%" viewBox="-40 -30 1080 760">
           <Defs>
             {AREA_TYPES.map((type, i) => (
               <Pattern
                 key={type.id}
                 id={`p${i}`}
-                width={14 + i * 2}
-                height={14 + i * 2}
+                width={20}
+                height={20}
                 patternUnits="userSpaceOnUse"
-                patternTransform={`rotate(${i * 17})`}
               >
-                <Path
-                  d={`M0 0V${14 + i * 2}`}
-                  stroke="#58656f"
-                  strokeWidth={(i % 3) + 1}
-                  opacity={0.25}
-                />
-                {i % 2 === 0 && (
-                  <Circle cx={7} cy={7} r={2} fill="#58656f" opacity={0.35} />
-                )}
+                {i % 4 === 0 && <Path d="M0 0L20 20M-5 15L5 25M15 -5L25 5" stroke="#52626b" strokeWidth={highContrast ? 3 : 2} />}
+                {i % 4 === 1 && <Path d="M0 5H20M0 15H20" stroke="#52626b" strokeWidth={highContrast ? 3 : 2} />}
+                {i % 4 === 2 && <Circle cx={10} cy={10} r={highContrast ? 4 : 3} fill="#52626b" />}
+                {i % 4 === 3 && <Path d="M5 0V20M15 0V20" stroke="#52626b" strokeWidth={highContrast ? 3 : 2} />}
               </Pattern>
             ))}
           </Defs>
@@ -163,6 +157,7 @@ export default function MapScreen() {
                 >
                   {number}
                 </SvgText>
+                {g.width > 0.14 && <SvgText x={(g.x + g.width / 2) * 1000} y={(g.y + g.height / 2) * 700 + 40} textAnchor="middle" fontSize={21} fontWeight="600" fill={selected === item.id && highContrast ? '#fff' : '#232a31'}>{item.name.length > 19 ? `${item.name.slice(0, 17)}…` : item.name}</SvgText>}
               </G>
             );
           })}

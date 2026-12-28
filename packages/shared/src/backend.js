@@ -1,4 +1,4 @@
-const eventFields = ['id', 'organizerId', 'name', 'description', 'startsAt', 'endsAt', 'timeZone', 'city', 'venueName', 'address', 'price', 'serviceFee', 'capacity', 'status', 'accessibility', 'category', 'ticketCategory', 'color'];
+const eventFields = ['id', 'organizerId', 'name', 'description', 'startsAt', 'endsAt', 'timeZone', 'city', 'venueName', 'address', 'price', 'serviceFee', 'capacity', 'status', 'accessibility', 'category', 'ticketCategory', 'color', 'imageUrl'];
 const areaFields = ['id', 'eventId', 'name', 'type', 'accessible', 'openingHours', 'facilities'];
 const sessionFields = ['id', 'eventId', 'areaId', 'name', 'startsAt', 'endsAt'];
 const ticketFields = ['id', 'code', 'orderId', 'eventId', 'userId', 'status', 'usedAt', 'createdAt'];

@@ -9,11 +9,21 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Stack } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Speech from 'expo-speech';
 import { COMMUNICATION_CARDS } from '@temuramah/shared';
+import { usePinnedIdentity } from './identity';
+const cardIcons = {
+  nonverbal: 'chatbubbles-outline',
+  deaf: 'ear-outline',
+  toilet: 'accessibility-outline',
+  seat: 'person-outline',
+  help: 'help-buoy-outline',
+  price: 'pricetag-outline',
+  reply: 'create-outline',
+};
 import {
   Screen,
   Heading,
@@ -29,6 +39,7 @@ import {
 function FullCard({ message, onClose }) {
   useKeepAwake();
   const [replyMode, setReplyMode] = useState(false),
+    [staffReady, setStaffReady] = useState(false),
     [reply, setReply] = useState(''),
     [showReply, setShowReply] = useState(false),
     [notice, setNotice] = useState('');
@@ -99,7 +110,14 @@ function FullCard({ message, onClose }) {
               Kartu komunikasi
             </Text>
           </View>
-          {replyMode && !showReply ? (
+          {replyMode && !staffReady && !showReply ? (
+            <View style={{ flex: 1, justifyContent: 'center', gap: 22 }}>
+              <Text style={{ color: '#fff', fontSize: 30, lineHeight: 38, fontWeight: '700' }}>Serahkan ponsel kepada petugas</Text>
+              <Text style={{ color: '#d5e0e9', fontSize: 18, lineHeight: 27 }}>Pesan pengunjung:</Text>
+              <Text style={{ color: '#fff', fontSize: 25, lineHeight: 35, fontWeight: '600' }}>{message}</Text>
+              <Button onPress={() => setStaffReady(true)}>Petugas siap menjawab</Button>
+            </View>
+          ) : replyMode && !showReply ? (
             <ScrollView
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ gap: 20, paddingVertical: 25 }}
@@ -114,14 +132,20 @@ function FullCard({ message, onClose }) {
               >
                 Balasan petugas
               </Text>
-              <Text style={{ color: '#d5e0e9', fontSize: 17, lineHeight: 26 }}>
-                Serahkan ponsel kepada petugas. Silakan ketik jawaban Anda di
-                bawah.
-              </Text>
+              <Text style={{ color: '#d5e0e9', fontSize: 17, lineHeight: 26 }}>Pesan pengunjung: {message}</Text>
+              <Text style={{ color: '#d5e0e9', fontSize: 17, lineHeight: 26 }}>Ketik jawaban untuk pengunjung.</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {['Ya', 'Tidak', 'Ikuti saya', 'Tunggu sebentar', 'Di sebelah kiri'].map((value) => (
+                  <Pressable key={value} accessibilityRole="button" onPress={() => setReply(value)} style={{ minHeight: 48, borderWidth: 1, borderColor: '#aebbc6', borderRadius: 24, paddingHorizontal: 16, justifyContent: 'center' }}>
+                    <Text style={{ color: '#fff', fontSize: 15 }}>{value}</Text>
+                  </Pressable>
+                ))}
+              </View>
               <TextInput
                 accessibilityLabel="Ketik balasan petugas"
                 multiline
-                autoFocus
+                autoCorrect={false}
+                spellCheck={false}
                 value={reply}
                 onChangeText={setReply}
                 maxLength={500}
@@ -178,16 +202,17 @@ function FullCard({ message, onClose }) {
                   {notice}
                 </Text>
               )}
-              {control('Bacakan pesan', 'volume-high-outline', speak)}
+              {showReply && <Text style={{ color: '#d5e0e9', fontSize: 15 }}>Balasan petugas</Text>}
+              {!showReply && control('Balasan petugas', 'create-outline', () => setReplyMode(true))}
+              {control(showReply ? 'Bacakan balasan' : 'Bacakan pesan', 'volume-high-outline', speak)}
               {showReply
-                ? control('Hapus balasan', 'trash-outline', () => {
+                ? control('Balas lagi', 'create-outline', () => {
                     setReply('');
                     setShowReply(false);
-                    setReplyMode(false);
+                    setStaffReady(true);
                   })
-                : control('Balasan petugas', 'create-outline', () =>
-                    setReplyMode(true),
-                  )}
+                : null}
+              {showReply && control('Selesai', 'checkmark-outline', onClose)}
             </>
           )}
         </View>
@@ -198,32 +223,27 @@ function FullCard({ message, onClose }) {
 export default function CommunicationScreen() {
   const [message, setMessage] = useState(''),
     [custom, setCustom] = useState('');
+  const { pinned } = useLocalSearchParams();
+  const identity = usePinnedIdentity();
   const c = useTheme();
+  useEffect(() => {
+    if (pinned === '1' && identity.ready && identity.pinned) setMessage(identity.pinned.message);
+  }, [pinned, identity.ready, identity.pinnedId]);
   if (message)
     return <FullCard message={message} onClose={() => setMessage('')} />;
   return (
-    <Screen>
-      <Heading>Sampaikan dengan nyaman.</Heading>
+    <Screen top>
+      <View style={[s.row, { minHeight: 48, gap: 12 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Kembali" onPress={() => router.back()} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="arrow-back" size={24} color={c.ink} />
+        </Pressable>
+        <Heading small>Kartu komunikasi</Heading>
+      </View>
       <Muted>
         Pilih pesan dan tunjukkan layar kepada petugas. Dapat digunakan tanpa
         akun dan tanpa koneksi.
       </Muted>
-      <Panel style={{ backgroundColor: '#232a31', borderColor: '#232a31' }}>
-        <Ionicons name="chatbubbles-outline" size={28} color="#f4cf69" />
-        <Text
-          style={{
-            color: '#fff',
-            fontSize: 24,
-            lineHeight: 32,
-            fontWeight: '600',
-          }}
-        >
-          Tidak perlu berbicara untuk didengar.
-        </Text>
-        <Text style={{ color: '#d7e0e8', fontSize: 14, lineHeight: 22 }}>
-          Petugas dapat membalas langsung melalui tulisan di ponsel Anda.
-        </Text>
-      </Panel>
+      <Button icon="expand-outline" onPress={() => setMessage(identity.pinned.message)}>Tampilkan kartu identitas saya</Button>
       <Heading small>Pesan cepat</Heading>
       {COMMUNICATION_CARDS.map((card) => (
         <Pressable
@@ -243,18 +263,8 @@ export default function CommunicationScreen() {
             gap: 14,
           }}
         >
-          <Ionicons
-            name={
-              card.id === 'deaf'
-                ? 'ear-outline'
-                : card.id === 'toilet'
-                  ? 'accessibility-outline'
-                  : 'chatbox-outline'
-            }
-            size={23}
-            color={c.ink}
-          />
-          <Body style={{ flex: 1, fontWeight: '600' }}>{card.title}</Body>
+          <Ionicons name={cardIcons[card.id] || 'chatbubbles-outline'} size={23} color={c.ink} />
+          <Body style={{ flex: 1, fontWeight: '600' }}>{card.message}</Body>
           <Ionicons name="expand-outline" size={19} color={c.muted} />
         </Pressable>
       ))}

@@ -9,6 +9,7 @@ import {
 import { saveDemoEvent, demoId } from '@temuramah/shared/actions';
 import { Button } from '../components/ui/button';
 import { Field } from '../components/common';
+import { supabase } from '../services/supabase';
 export function toLocalInput(value, zone) {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat('en-GB', {
@@ -33,9 +34,31 @@ export function fromLocalInput(value, zone) {
 export default function EventEditor({ event, data, commit, section, setTab }) {
   const [draft, setDraft] = useState(event);
   const [errors, setErrors] = useState([]);
+  const [imageError, setImageError] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
   const set = (key, value) =>
     setDraft((current) => ({ ...current, [key]: value }));
   const sold = data.tickets.some((ticket) => ticket.eventId === event.id);
+  async function uploadImage(file) {
+    if (!file) return;
+    setImageError('');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setImageError('Gunakan JPG, PNG, atau WebP berukuran maksimal 5 MB.');
+      return;
+    }
+    setUploadingImage(true);
+    try {
+      const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+      const path = `${event.id}/${crypto.randomUUID()}.${extension}`;
+      const { error } = await supabase.storage.from('event-covers').upload(path, file, { contentType: file.type });
+      if (error) throw error;
+      set('imageUrl', supabase.storage.from('event-covers').getPublicUrl(path).data.publicUrl);
+    } catch (error) {
+      setImageError(error.message);
+    } finally {
+      setUploadingImage(false);
+    }
+  }
   async function save(publish = false) {
     const next = { ...draft, status: publish ? 'Published' : draft.status };
     const issues = validateEvent(next, data.areas, {
@@ -238,6 +261,12 @@ export default function EventEditor({ event, data, commit, section, setTab }) {
                 onChange={(e) => set('description', e.target.value)}
               />
             </Field>
+            <Field label="Gambar sampul acara" hint="JPG, PNG, atau WebP, maksimal 5 MB. Simpan perubahan setelah unggah.">
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingImage} onChange={(e) => uploadImage(e.target.files?.[0])} />
+            </Field>
+            {uploadingImage && <p role="status">Mengunggah gambar…</p>}
+            {imageError && <p className="inline-warning" role="alert">{imageError}</p>}
+            {draft.imageUrl && <img src={draft.imageUrl} alt={`Pratinjau sampul ${draft.name}`} style={{ width: '100%', maxWidth: 480, aspectRatio: '3 / 2', objectFit: 'cover', borderRadius: 12 }} />}
             <h3>Tiket Regular</h3>
             <div className="form-grid">
               <Field

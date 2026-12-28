@@ -10,6 +10,8 @@ import {
   eventTime,
 } from '@temuramah/shared';
 import { useDemo } from './store';
+import { Reveal, Touch } from './motion';
+import EventCover from './EventCover';
 import {
   Screen,
   Heading,
@@ -35,13 +37,15 @@ export const featureIcons = {
 };
 export function EventCard({ event, saved, onSave }) {
   const c = useTheme();
+  const ended = Date.parse(event.endsAt) <= Date.now();
   return (
     <Panel style={{ padding: 0, overflow: 'hidden' }}>
-      <Pressable
+      <Touch
         accessibilityRole="button"
-        accessibilityLabel={`Lihat ${event.name}`}
+        accessibilityLabel={`Lihat ${event.name}, ${eventDate(event.startsAt, event.timeZone)}, ${event.venueName}, ${event.city}, ${money(event.price)}${ended ? ', selesai' : ''}. ${ACCESSIBILITY.filter((feature) => event.accessibility[feature.id]?.available).map((feature) => feature.label).join(', ')}`}
         onPress={() => router.push(`/events/${event.id}`)}
       >
+        <EventCover event={event} height={220} />
         <View
           style={{
             backgroundColor: c.ink,
@@ -71,7 +75,7 @@ export function EventCard({ event, saved, onSave }) {
                 timeZone: event.timeZone,
               }).format(new Date(event.startsAt))}
             </Body>
-            <Body style={{ color: c.ground, fontSize: 12 }}>
+            <Body style={{ color: c.ground, fontSize: 14 }}>
               {new Intl.DateTimeFormat('id-ID', {
                 month: 'short',
                 timeZone: event.timeZone,
@@ -89,17 +93,17 @@ export function EventCard({ event, saved, onSave }) {
             >
               {event.name}
             </Body>
-            <Body style={{ color: c.ground, fontSize: 12, marginTop: 6 }}>
-              {event.city} · {event.category || 'Acara'}
+            <Body style={{ color: c.ground, fontSize: 14, marginTop: 6 }}>
+              {event.city} · {eventTime(event.startsAt, event.timeZone)}
             </Body>
           </View>
           <Ionicons name="arrow-forward" size={21} color={c.ground} />
         </View>
-      </Pressable>
+      </Touch>
       <View style={{ padding: 18, gap: 14 }}>
         <View style={s.between}>
           <View style={{ flex: 1 }}>
-            <Body style={{ fontWeight: '600' }}>{money(event.price)}</Body>
+            <Body style={{ fontWeight: '700', fontSize: 18 }}>{ended ? 'Selesai' : money(event.price)}</Body>
             <Muted>+ {money(event.serviceFee)} biaya layanan / tiket</Muted>
           </View>
           <Pressable
@@ -130,7 +134,7 @@ export function EventCard({ event, saved, onSave }) {
                 size={16}
                 color={c.muted}
               />
-              <Muted style={{ fontSize: 11 }}>{feature.label}</Muted>
+              <Muted style={{ fontSize: 14 }}>{feature.label}</Muted>
             </View>
           ))}
         </View>
@@ -139,21 +143,27 @@ export function EventCard({ event, saved, onSave }) {
   );
 }
 export function HomeScreen() {
-  const { data, update, error } = useDemo();
+  const { data, update, error, signedIn } = useDemo();
   const c = useTheme();
   const [search, setSearch] = useState(''),
     [city, setCity] = useState(''),
     [date, setDate] = useState(''),
     [features, setFeatures] = useState([]),
     [savedOnly, setSavedOnly] = useState(false),
+    [filtersOpen, setFiltersOpen] = useState(false),
     [problem, setProblem] = useState('');
-  if (!data) return <Loading />;
-  const events = filterEvents(data.events, {
+  if (!data) return <Loading top />;
+  const now = Date.now();
+  const availableEvents = data.events.filter((event) => Date.parse(event.endsAt) > now);
+  const events = filterEvents(availableEvents, {
     search,
     city,
     date,
     features,
   }).filter((event) => !savedOnly || data.wishlist.includes(event.id));
+  const upcoming = events;
+  const savedEvents = availableEvents.filter((event) => event.status === 'Published' && data.wishlist.includes(event.id));
+  const activeTickets = data.tickets.filter((ticket) => ticket.status === 'Valid' && Date.parse(data.events.find((event) => event.id === ticket.eventId)?.endsAt) > Date.now());
   const toggle = (id) =>
     setFeatures((current) =>
       current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
@@ -172,21 +182,43 @@ export function HomeScreen() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: c.ground }}>
-      <Screen>
-        <View style={{ gap: 8 }}>
-          <Heading>Temukan ruang{'\n'}untuk Anda.</Heading>
-          <Muted>Acara seru, dengan akses yang Anda butuhkan.</Muted>
-        </View>
-        <Notice>Temukan acara yang sudah diterbitkan oleh penyelenggara.</Notice>
+      <Screen top tab>
+        <Reveal style={[s.between, { paddingTop: 8, paddingBottom: 4 }]}>
+          <View>
+            <Muted>SELAMAT DATANG DI</Muted>
+            <Heading>TemuRamah</Heading>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Buka profil" onPress={() => router.push('/(tabs)/profile')} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="person-outline" size={23} color={c.ink} />
+          </Pressable>
+        </Reveal>
+        <Input icon="search-outline" placeholder="Cari acara atau kota" value={search} onChangeText={setSearch} returnKeyType="search" accessibilityLabel="Cari acara atau kota" style={{ borderWidth: 0, borderRadius: 14 }} />
         {!!(error || problem) && <Notice error>{error || problem}</Notice>}
-        <Input
-          label="Cari acara atau kota"
-          placeholder="Musik, seni, atau kota Anda…"
-          value={search}
-          onChangeText={setSearch}
-        />
+        <View style={s.between}>
+          <Heading small>Acara mendatang</Heading>
+          <Pressable accessibilityRole="button" onPress={() => setFiltersOpen(true)} style={{ minHeight: 48, justifyContent: 'center' }}><Body style={{ fontWeight: '700', textDecorationLine: 'underline' }}>Filter</Body></Pressable>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 6 }}>
+          {upcoming.slice(0, 6).map((event, index) => (
+            <Reveal key={event.id} delay={Math.min(index * 55, 220)}>
+              <Touch accessibilityRole="button" accessibilityLabel={`Lihat ${event.name}, ${eventDate(event.startsAt, event.timeZone)}, ${event.city}`} onPress={() => router.push(`/events/${event.id}`)} style={{ width: 168, backgroundColor: c.surface, borderRadius: 16, overflow: 'hidden' }}>
+                <EventCover event={event} index={index} height={106} />
+                <View style={{ padding: 13, gap: 5, minHeight: 103 }}><Body numberOfLines={2} style={{ fontWeight: '700', lineHeight: 21 }}>{event.name}</Body><Muted numberOfLines={1}>{event.city} · {eventTime(event.startsAt, event.timeZone)}</Muted><Body style={{ fontWeight: '700' }}>{money(event.price)}</Body></View>
+              </Touch>
+            </Reveal>
+          ))}
+        </ScrollView>
+        {!upcoming.length && <Empty title="Belum ada acara mendatang">Coba cari acara lain atau periksa kembali nanti.</Empty>}
+        {signedIn && <>
+          <View style={s.between}><Heading small>Acara tersimpan</Heading><Pressable accessibilityRole="button" onPress={() => setSavedOnly(true)}><Body style={{ fontWeight: '700', textDecorationLine: 'underline' }}>Lihat semua</Body></Pressable></View>
+          {savedEvents.length ? savedEvents.slice(0, 1).map((event) => <EventCard key={event.id} event={event} saved onSave={() => save(event.id)} />) : <Muted>Simpan acara yang ingin Anda kunjungi.</Muted>}
+          <View style={s.between}><Heading small>Tiket aktif</Heading><Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/tickets')}><Body style={{ fontWeight: '700', textDecorationLine: 'underline' }}>Lihat semua</Body></Pressable></View>
+          {activeTickets.length ? activeTickets.slice(0, 1).map((ticket) => <Pressable key={ticket.id} accessibilityRole="button" onPress={() => router.push(`/tickets/${ticket.id}`)} style={{ backgroundColor: c.surface, borderRadius: 16, borderWidth: 1, borderColor: c.line, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}><Ionicons name="ticket-outline" size={28} color={c.ink} /><View style={{ flex: 1 }}><Body style={{ fontWeight: '700' }}>{data.events.find((event) => event.id === ticket.eventId)?.name}</Body><Muted>Lihat tiket dan kode QR</Muted></View><Ionicons name="arrow-forward" size={20} color={c.ink} /></Pressable>) : <Muted>Tiket mendatang akan muncul di sini.</Muted>}
+        </>}
+        <Button secondary icon="options-outline" onPress={() => setFiltersOpen(!filtersOpen)}>{filtersOpen ? 'Tutup filter' : 'Filter acara'}</Button>
+        {filtersOpen && <Panel>
         <View style={s.wrap}>
-          {['', ...new Set(data.events.map((event) => event.city).filter(Boolean))].map((value) => (
+          {['', ...new Set(availableEvents.filter((event) => event.status === 'Published').map((event) => event.city).filter(Boolean))].map((value) => (
             <Chip
               key={value}
               label={value || 'Semua kota'}
@@ -220,9 +252,10 @@ export function HomeScreen() {
             />
           ))}
         </View>
+        </Panel>}
         <View style={s.between}>
           <Heading small>
-            {savedOnly ? 'Acara tersimpan' : 'Jelajahi acara'}
+            {savedOnly ? 'Acara tersimpan' : 'Acara tersedia'}
           </Heading>
           <Chip
             label="Tersimpan"
@@ -232,13 +265,13 @@ export function HomeScreen() {
           />
         </View>
         {events.length ? (
-          events.map((event) => (
-            <EventCard
+          events.map((event, index) => (
+            <Reveal key={event.id} delay={Math.min(index * 45, 180)}><EventCard
               key={event.id}
               event={event}
               saved={data.wishlist.includes(event.id)}
               onSave={() => save(event.id)}
-            />
+            /></Reveal>
           ))
         ) : (
           <Empty title="Belum ada yang cocok">
@@ -259,32 +292,7 @@ export function HomeScreen() {
             Hapus semua filter
           </Button>
         ) : null}
-        <View style={{ height: 65 }} />
       </Screen>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Butuh bantuan, buka kartu komunikasi"
-        onPress={() => router.push('/communication')}
-        style={{
-          position: 'absolute',
-          right: 20,
-          bottom: 18,
-          backgroundColor: c.accent,
-          paddingHorizontal: 20,
-          minHeight: 54,
-          borderRadius: 28,
-          flexDirection: 'row',
-          gap: 9,
-          alignItems: 'center',
-          borderWidth: 1,
-          borderColor: '#b9963c',
-        }}
-      >
-        <Ionicons name="chatbubbles-outline" size={21} color={c.onAccent} />
-        <Body style={{ color: c.onAccent, fontWeight: '600' }}>
-          Butuh bantuan?
-        </Body>
-      </Pressable>
     </View>
   );
 }
@@ -305,9 +313,14 @@ export function EventScreen() {
   const sessions = data.sessions
     .filter((session) => session.eventId === id)
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const ended = Date.parse(event.endsAt) <= Date.now();
   return (
-    <Screen>
+    <Screen scroll={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 28 }}>
+      <EventCover event={event} height={240} />
+      <View style={{ padding: 20, gap: 20, width: '100%', maxWidth: 840, alignSelf: 'center' }}>
       <View style={{ gap: 10 }}>
+        <Muted style={{ fontWeight: '700', letterSpacing: 1 }}>ACARA · {event.category || 'UMUM'}</Muted>
         <Heading>{event.name}</Heading>
         <Muted>
           {eventDate(event.startsAt, event.timeZone)} ·{' '}
@@ -324,8 +337,9 @@ export function EventScreen() {
             {event.venueName}, {event.city}
           </Body>
         </View>
+        <Body style={{ fontSize: 19, fontWeight: '700' }}>{money(event.price)} <Muted>/ tiket</Muted></Body>
       </View>
-      <Notice>Pemesanan menggunakan Midtrans Sandbox.</Notice>
+      {ended && <Notice>Acara telah berakhir. Pemesanan tiket ditutup.</Notice>}
       {!!error && <Notice error>{error}</Notice>}
       {data.changes
         .filter((change) => change.eventId === id)
@@ -425,16 +439,6 @@ export function EventScreen() {
           <Body style={{ fontWeight: '700' }}>Total per tiket</Body>
           <Heading small>{money(event.price + event.serviceFee)}</Heading>
         </View>
-        <Button
-          icon="ticket-outline"
-          disabled={
-            event.status !== 'Published' ||
-            Date.parse(event.endsAt) <= Date.now()
-          }
-          onPress={() => router.push(`/checkout/${id}`)}
-        >
-          Pesan tiket
-        </Button>
       </Panel>
       <Button
         secondary
@@ -454,6 +458,17 @@ export function EventScreen() {
       >
         {data.wishlist.includes(id) ? 'Hapus dari tersimpan' : 'Simpan acara'}
       </Button>
+      </View>
+      </ScrollView>
+      <View style={{ backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, gap: 8 }}>
+        <View style={s.between}>
+          <View><Muted>Total per tiket</Muted><Body style={{ fontSize: 19, fontWeight: '700' }}>{money(event.price + event.serviceFee)}</Body></View>
+          <Muted>Termasuk biaya layanan</Muted>
+        </View>
+        <Button dark icon="ticket-outline" disabled={event.status !== 'Published' || ended} onPress={() => router.push(`/checkout/${id}`)}>
+          {ended ? 'Acara telah berakhir' : 'Pesan tiket'}
+        </Button>
+      </View>
     </Screen>
   );
 }

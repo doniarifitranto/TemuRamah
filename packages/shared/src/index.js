@@ -86,7 +86,7 @@ export const REQUEST_STATUS = {
 };
 export const TICKET_STATUS = {
   Valid: 'Berlaku',
-  Used: 'Already Used',
+  Used: 'Sudah digunakan',
   Refunded: 'Dikembalikan',
   Cancelled: 'Dibatalkan',
 };
@@ -106,19 +106,19 @@ export const COMMUNICATION_CARDS = [
   {
     id: 'toilet',
     title: 'Toilet aksesibel',
-    message: 'Di mana toilet aksesibel?',
+    message: 'Permisi, di mana toilet aksesibel?',
   },
   {
     id: 'seat',
     title: 'Butuh tempat duduk',
-    message: 'Saya membutuhkan tempat duduk.',
+    message: 'Permisi, saya membutuhkan tempat duduk.',
   },
   {
     id: 'help',
     title: 'Butuh bantuan',
-    message: 'Saya membutuhkan bantuan petugas.',
+    message: 'Permisi, saya membutuhkan bantuan petugas.',
   },
-  { id: 'price', title: 'Tanyakan harga', message: 'Berapa harganya?' },
+  { id: 'price', title: 'Tanyakan harga', message: 'Permisi, berapa harganya?' },
   {
     id: 'reply',
     title: 'Mohon tulis jawaban',

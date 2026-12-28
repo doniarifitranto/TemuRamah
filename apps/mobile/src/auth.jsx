@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
-import { Button, Heading, Input, Muted, Notice, Panel } from './ui';
+import { Button, Input, Muted, Notice, Panel } from './ui';
 import { configured, supabase } from './supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -32,7 +32,6 @@ export function LoginPanel() {
     } catch (error) { setMessage(error.message); }
   }
   return <Panel>
-    <Heading small>Masuk untuk melanjutkan</Heading>
     {!configured ? <Notice error>Isi EXPO_PUBLIC_SUPABASE_URL dan EXPO_PUBLIC_SUPABASE_ANON_KEY.</Notice> : <>
       <Button onPress={googleAuth}>Masuk dengan Google</Button>
       <Muted>Atau gunakan email</Muted>

@@ -3,25 +3,24 @@ import {
   View,
   Text,
   Pressable,
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   useColorScheme,
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { createButton } from '@gluestack-ui/core/button/creator';
 import { Ionicons } from '@expo/vector-icons';
+import SkeletonBox from './SkeletonBox';
 export const colors = {
   ink: '#232a31',
   muted: '#5d6873',
-  ground: '#f6f7f8',
+  ground: '#f3f5f4',
   surface: '#ffffff',
   line: '#d8dfe4',
-  accent: '#f4cf69',
+  accent: '#f5cf63',
   onAccent: '#232a31',
   error: '#943d33',
-  soft: '#f8e9bb',
+  soft: '#e9f1ee',
 };
 export function useTheme() {
   return useColorScheme() === 'dark'
@@ -33,21 +32,15 @@ export function useTheme() {
         surface: '#232b32',
         line: '#4a5661',
         error: '#ffb4a8',
-        soft: '#4b4024',
+        soft: '#273b38',
       }
     : colors;
 }
-const PrimitiveButton = createButton({
-  Root: Pressable,
-  Text,
-  Group: View,
-  Spinner: ActivityIndicator,
-  Icon: View,
-});
 export function Button({
   children,
   onPress,
   secondary = false,
+  dark = false,
   disabled,
   icon,
   style,
@@ -55,9 +48,9 @@ export function Button({
 }) {
   const c = useTheme();
   return (
-    <PrimitiveButton
+    <Pressable
       onPress={onPress}
-      isDisabled={disabled}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={
         accessibilityLabel ||
@@ -67,8 +60,8 @@ export function Button({
       style={[
         s.button,
         {
-          backgroundColor: secondary ? c.surface : c.accent,
-          borderColor: secondary ? c.line : c.accent,
+          backgroundColor: dark ? c.ink : secondary ? c.surface : c.accent,
+          borderColor: dark ? c.ink : secondary ? c.line : c.accent,
           opacity: disabled ? 0.45 : 1,
         },
         style,
@@ -78,16 +71,16 @@ export function Button({
         <Ionicons
           name={icon}
           size={19}
-          color={secondary ? c.ink : c.onAccent}
+          color={dark ? c.surface : secondary ? c.ink : c.onAccent}
           accessible={false}
         />
       )}
-      <PrimitiveButton.Text
-        style={[s.buttonText, { color: secondary ? c.ink : c.onAccent }]}
+      <Text
+        style={[s.buttonText, { color: dark ? c.surface : secondary ? c.ink : c.onAccent }]}
       >
         {children}
-      </PrimitiveButton.Text>
-    </PrimitiveButton>
+      </Text>
+    </Pressable>
   );
 }
 export function Body({ children, style, ...props }) {
@@ -98,9 +91,9 @@ export function Body({ children, style, ...props }) {
     </Text>
   );
 }
-export function Muted({ children, style }) {
+export function Muted({ children, style, ...props }) {
   const c = useTheme();
-  return <Text style={[s.muted, { color: c.muted }, style]}>{children}</Text>;
+  return <Text {...props} style={[s.muted, { color: c.muted }, style]}>{children}</Text>;
 }
 export function Heading({ children, small = false }) {
   const c = useTheme();
@@ -113,17 +106,17 @@ export function Heading({ children, small = false }) {
     </Text>
   );
 }
-export function Screen({ children, scroll = true }) {
+export function Screen({ children, scroll = true, top = false, tab = false }) {
   const c = useTheme();
   return (
     <SafeAreaView
-      edges={['bottom', 'left', 'right']}
+      edges={top ? ['top', 'bottom', 'left', 'right'] : ['bottom', 'left', 'right']}
       style={{ flex: 1, backgroundColor: c.ground }}
     >
       {scroll ? (
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={s.screen}
+          contentContainerStyle={[s.screen, tab && { paddingBottom: 150 }]}
         >
           {children}
         </ScrollView>
@@ -152,34 +145,37 @@ export function Notice({ children, error = false }) {
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={[s.notice, { backgroundColor: c.soft, borderColor: c.line }]}
+      style={[s.notice, { backgroundColor: error ? (c.ground === colors.ground ? '#fff1ed' : '#4b2c2a') : c.soft, borderColor: error ? c.error : c.line }]}
     >
       <Ionicons
         name={error ? 'alert-circle-outline' : 'information-circle-outline'}
         size={20}
-        color={c.ink}
+        color={error ? c.error : c.ink}
       />
-      <Body style={{ flex: 1, fontSize: 13 }}>{children}</Body>
+      <Body style={{ flex: 1, fontSize: 14 }}>{children}</Body>
     </View>
   );
 }
-export function Input({ label, style, ...props }) {
+export function Input({ label, style, icon, ...props }) {
   const c = useTheme();
   return (
     <View style={{ gap: 8, marginVertical: 8 }}>
       {label && (
         <Body style={{ fontSize: 13, fontWeight: '600' }}>{label}</Body>
       )}
+      <View style={{ position: 'relative', justifyContent: 'center' }}>
+      {icon && <Ionicons name={icon} size={20} color={c.muted} style={{ position: 'absolute', left: 14, zIndex: 1 }} accessible={false} />}
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={c.muted}
         {...props}
         style={[
           s.input,
-          { color: c.ink, backgroundColor: c.surface, borderColor: c.line },
+          { color: c.ink, backgroundColor: c.surface, borderColor: c.line, paddingLeft: icon ? 44 : 13 },
           style,
         ]}
       />
+      </View>
     </View>
   );
 }
@@ -204,7 +200,7 @@ export function Chip({ label, selected, onPress, icon }) {
       )}
       <Text
         style={{
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: selected ? '600' : '400',
           color: selected ? c.onAccent : c.ink,
         }}
@@ -234,11 +230,20 @@ export function Check({ label, checked, onPress }) {
     </Pressable>
   );
 }
-export function Loading() {
+export function Loading({ top = false }) {
+  const c = useTheme();
   return (
-    <Screen>
-      <ActivityIndicator size="large" />
-      <Muted>Memuat data acara…</Muted>
+    <Screen top={top}>
+      <Muted accessibilityLiveRegion="polite">Memuat konten…</Muted>
+      <SkeletonBox style={{ width: '62%', height: 30, borderRadius: 8 }} />
+      <SkeletonBox style={{ width: '100%', height: 50, borderRadius: 14 }} />
+      <View style={{ backgroundColor: c.surface, borderRadius: 16, overflow: 'hidden' }}>
+        <SkeletonBox style={{ width: '100%', height: 158, borderRadius: 0 }} />
+        <View style={{ padding: 18, gap: 12 }}>
+          <SkeletonBox style={{ width: '72%', height: 22, borderRadius: 7 }} />
+          <SkeletonBox style={{ width: '50%', height: 16, borderRadius: 6 }} />
+        </View>
+      </View>
     </Screen>
   );
 }
@@ -254,21 +259,21 @@ export function Empty({ title, children }) {
 export const s = StyleSheet.create({
   screen: {
     padding: 20,
-    gap: 20,
+    gap: 18,
     paddingBottom: 32,
     width: '100%',
     maxWidth: 840,
     alignSelf: 'center',
   },
-  h1: { fontSize: 30, lineHeight: 37, fontWeight: '700', letterSpacing: -0.5 },
+  h1: { fontSize: 30, lineHeight: 37, fontWeight: '700', letterSpacing: -0.7 },
   h2: { fontSize: 21, lineHeight: 28, fontWeight: '600' },
   body: { fontSize: 15, lineHeight: 23 },
-  muted: { fontSize: 13, lineHeight: 21 },
+  muted: { fontSize: 14, lineHeight: 21 },
   button: {
     minHeight: 50,
     paddingHorizontal: 18,
     paddingVertical: 13,
-    borderRadius: 8,
+    borderRadius: 14,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 9,
@@ -276,7 +281,7 @@ export const s = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonText: { fontWeight: '600', fontSize: 14, textAlign: 'center' },
-  panel: { borderWidth: 1, borderRadius: 12, padding: 20, gap: 14 },
+  panel: { borderWidth: 1, borderRadius: 16, padding: 20, gap: 14 },
   notice: {
     padding: 14,
     borderRadius: 8,
