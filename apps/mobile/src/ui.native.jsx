@@ -47,7 +47,7 @@ export function Heading({ children, small = false }) {
 export function Screen({ children, scroll = true, top = false, tab = false, refreshing = false, onRefresh }) {
   const c = useTheme();
   return (
-    <SafeAreaView edges={top ? ['top', 'bottom', 'left', 'right'] : ['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.ground }}>
+    <SafeAreaView edges={tab ? (top ? ['top', 'left', 'right'] : ['left', 'right']) : (top ? ['top', 'bottom', 'left', 'right'] : ['bottom', 'left', 'right'])} style={{ flex: 1, backgroundColor: c.ground }}>
       {scroll ? <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.screen, tab && { paddingBottom: 150 }]} refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[c.ink]} tintColor={c.ink} /> : undefined}>{children}</ScrollView> : children}
     </SafeAreaView>
   );

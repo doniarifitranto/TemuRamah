@@ -143,6 +143,7 @@ export function saveDemoSession(state, session, publish = false) {
   if (!event) throw new Error('Acara tidak ditemukan.');
   const error = validateSession(session, event, state.areas);
   if (error) throw new Error(error);
+  const existing = state.sessions.some((item) => item.id === session.id);
   const changes = publish
     ? [
         ...state.changes,
@@ -150,7 +151,7 @@ export function saveDemoSession(state, session, publish = false) {
           id: demoId('change'),
           eventId: event.id,
           sessionId: session.id,
-          message: `Jadwal diperbarui: ${session.name}`,
+          message: `${existing ? 'Jadwal diperbarui' : 'Sesi baru ditambahkan'}: ${session.name}`,
           startsAt: session.startsAt,
           areaId: session.areaId,
           publishedAt: new Date().toISOString(),

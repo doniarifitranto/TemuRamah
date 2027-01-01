@@ -13,9 +13,11 @@ export default function Schedule({ event, data, commit }) {
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   async function save(e) {
     e.preventDefault();
-    const exists = sessions.some((session) => session.id === draft.id);
+    const previous = sessions.find((session) => session.id === draft.id);
+    const changed = !previous || ['name', 'startsAt', 'endsAt', 'areaId'].some((key) => previous[key] !== draft[key]);
+    const publish = event.status === 'Published' && changed;
     if (
-      exists &&
+      previous && publish &&
       !window.confirm(
         `Pratinjau perubahan:\n${draft.name}\n${eventTime(draft.startsAt, event.timeZone)} · ${areas.find((area) => area.id === draft.areaId)?.name}\n\nTerbitkan perubahan jadwal?`,
       )
@@ -23,7 +25,7 @@ export default function Schedule({ event, data, commit }) {
       return;
     if (
       await commit(
-        (current) => saveDemoSession(current, draft, exists),
+        (current) => saveDemoSession(current, draft, publish),
         'Jadwal tersimpan.',
       )
     )
@@ -155,12 +157,18 @@ export default function Schedule({ event, data, commit }) {
             aria-label={`Hapus ${session.name}`}
             onClick={() => {
               if (window.confirm(`Hapus sesi ${session.name}?`))
-                commit({
-                  ...data,
-                  sessions: data.sessions.filter(
-                    (item) => item.id !== session.id,
-                  ),
-                });
+                commit((current) => ({
+                  ...current,
+                  sessions: current.sessions.filter((item) => item.id !== session.id),
+                  changes: event.status === 'Published'
+                    ? [...current.changes, {
+                        id: demoId('change'),
+                        eventId: event.id,
+                        message: `Sesi dibatalkan: ${session.name}`,
+                        publishedAt: new Date().toISOString(),
+                      }]
+                    : current.changes,
+                }));
             }}
           >
             <Trash2 size={18} />

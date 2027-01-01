@@ -6,7 +6,7 @@ import { useTheme } from './ui';
 const festivalCover = require('../assets/event-covers/community-festival.png');
 const workshopCover = require('../assets/event-covers/craft-workshop.png');
 
-export default function EventCover({ event, index = 0, height }) {
+export default function EventCover({ event, index = 0, height, fit = 'contain' }) {
   const c = useTheme();
   const [loaded, setLoaded] = useState(false);
   const [remoteFailed, setRemoteFailed] = useState(false);
@@ -26,7 +26,7 @@ export default function EventCover({ event, index = 0, height }) {
       <Image
         key={remoteFailed ? `${sourceKey}:fallback` : sourceKey}
         source={source}
-        resizeMode="contain"
+        resizeMode={fit}
         accessible={false}
         onLoad={() => setLoaded(true)}
         onError={() => {

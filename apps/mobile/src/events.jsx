@@ -15,6 +15,7 @@ import { groupTicketsByOrder } from './ticket-groups';
 import { Reveal, Touch } from './motion';
 import EventCover from './EventCover';
 import { PageHeader } from './page-header';
+import NotificationBell from './NotificationBell';
 import {
   Screen,
   Heading,
@@ -50,7 +51,7 @@ export function EventCard({ event, saved, onSave, index = 0, last = false }) {
         style={{ flex: 1, minWidth: 0, minHeight: 112, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}
       >
         <View style={{ width: 88, height: 88, borderRadius: 12, overflow: 'hidden', backgroundColor: c.accentSurface }}>
-          <EventCover event={event} index={index} height={88} />
+          <EventCover event={event} index={index} height={88} fit="cover" />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Muted numberOfLines={1}>{eventDate(event.startsAt, event.timeZone)} · {event.city}</Muted>
@@ -79,7 +80,7 @@ function FeaturedEventCard({ event, index, width }) {
     onPress={() => router.push(`/events/${event.id}`)}
     style={{ width, backgroundColor: c.surface, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: c.line }}
   >
-    <EventCover event={event} index={index} height={184} />
+    <EventCover event={event} index={index} height={184} fit="cover" />
     <View style={{ padding: 15, gap: 5, minHeight: 96 }}>
       <Muted numberOfLines={1}>{eventDate(event.startsAt, event.timeZone)} · {event.city}</Muted>
       <Body numberOfLines={2} style={{ fontWeight: '700', lineHeight: 21 }}>{event.name}</Body>
@@ -107,7 +108,7 @@ function TrendingEventCard({ event, index, width }) {
     onPress={() => router.push(`/events/${event.id}`)}
     style={{ width, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: 16, overflow: 'hidden' }}
   >
-    <EventCover event={event} index={index} height={116} />
+    <EventCover event={event} index={index} height={116} fit="cover" />
     <View style={{ padding: 13, minHeight: 73, gap: 3 }}>
       <Body numberOfLines={2} style={{ fontWeight: '700', fontSize: 14, lineHeight: 19 }}>{event.name}</Body>
       <Muted numberOfLines={1}>{eventDate(event.startsAt, event.timeZone)} · {event.city}</Muted>
@@ -185,6 +186,7 @@ export function HomeScreen() {
           <View style={{ flex: 1 }}>
             <PageHeader title="Jelajah acara" subtitle={new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())} />
           </View>
+          <NotificationBell />
           <Pressable accessibilityRole="button" accessibilityLabel="Buka profil" onPress={() => router.push('/(tabs)/profile')} style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: c.accentSurface, alignItems: 'center', justifyContent: 'center' }}>
             {signedIn ? <Body style={{ color: c.accent, fontSize: 20, fontWeight: '700' }}>{(user?.user_metadata?.full_name || user?.email || 'A').charAt(0).toUpperCase()}</Body> : <Ionicons name="person-outline" size={23} color={c.accent} />}
           </Pressable>

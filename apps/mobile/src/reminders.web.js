@@ -4,3 +4,5 @@ export async function saveReminderSetting() {
 }
 export function listenForReminderNotifications() { return () => {}; }
 export async function reconcileReminders() {}
+export async function syncPushRegistration() {}
+export async function unregisterPushToken() {}

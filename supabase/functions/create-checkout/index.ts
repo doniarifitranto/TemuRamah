@@ -30,6 +30,13 @@ Deno.serve(async (req) => {
     }
     const snap = await payment.json();
     if (!snap.redirect_url) throw new Error('Payment URL was missing');
+    try {
+      const service = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+      const { error: pushError } = await service.rpc('queue_payment_ready_push', { p_order_id: order.id });
+      if (pushError) console.error('Could not queue payment-ready notification', pushError);
+    } catch (pushError) {
+      console.error('Could not queue payment-ready notification', pushError);
+    }
     return json({ orderId: order.id, redirectUrl: snap.redirect_url });
   } catch (error) {
     if (orderId) {

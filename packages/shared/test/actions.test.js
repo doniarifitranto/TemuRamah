@@ -6,6 +6,7 @@ import {
   deleteDemoArea,
   saveDemoEvent,
   saveDemoArea,
+  saveDemoSession,
 } from '../src/actions.js';
 
 test('demo purchase issues independent tickets and consented per-ticket requests', () => {
@@ -64,4 +65,14 @@ test('published registration cannot be removed by changing its type', () => {
   const state = createDemoData();
   const area = state.areas.find((item) => item.id === 'ruang-bersama-registration');
   assert.throws(() => saveDemoArea(state, { ...area, type: 'other' }));
+});
+
+test('publishing a new session announces its addition once', () => {
+  const state = createDemoData();
+  const session = { ...state.sessions[0], id: 'new-session', name: 'Sesi tambahan' };
+  const saved = saveDemoSession(state, session, true);
+  assert.equal(saved.changes.length, state.changes.length + 1);
+  assert.equal(saved.changes.at(-1).message, 'Sesi baru ditambahkan: Sesi tambahan');
+  assert.equal(saved.changes.at(-1).sessionId, session.id);
+  assert.equal(saveDemoSession(saved, session, false).changes.length, saved.changes.length);
 });

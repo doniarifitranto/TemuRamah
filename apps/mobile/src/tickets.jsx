@@ -21,6 +21,7 @@ import { supabase } from './supabase';
 import { groupTicketsByOrder } from './ticket-groups';
 import { BrandHero } from './brand-hero';
 import { PageHeader } from './page-header';
+import NotificationBell from './NotificationBell';
 import {
   Screen,
   Heading,
@@ -283,7 +284,7 @@ export function TicketsScreen() {
   const pendingOrders = data.orders.filter((order) => order.status === 'Pending' && !data.orders.some((other) => other.event_id === order.event_id && other.status === 'Paid' && Date.parse(other.created_at) > Date.parse(order.created_at)));
   return (
     <Screen top tab refreshing={refreshing} onRefresh={refreshTickets}>
-      <PageHeader title="Tiket saya" subtitle="Tiket tersimpan di perangkat untuk digunakan tanpa koneksi." />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}><PageHeader title="Tiket saya" subtitle="Tiket tersimpan di perangkat untuk digunakan tanpa koneksi." style={{ flex: 1 }} /><NotificationBell /></View>
       <Muted>Tarik ke bawah untuk memperbarui. Terakhir diperbarui {eventDate(data.updatedAt)} pukul {eventTime(data.updatedAt)} WIB.</Muted>
       {!!refreshMessage && <Notice error={!!error}>{refreshMessage}</Notice>}
       {pendingOrders.map((order) => (

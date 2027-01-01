@@ -10,6 +10,7 @@ import { supabase } from '../../src/supabase';
 import { usePinnedIdentity } from '../../src/identity';
 import { Touch } from '../../src/motion';
 import { PageHeader } from '../../src/page-header';
+import NotificationBell from '../../src/NotificationBell';
 import { Body, Loading, Muted, Notice, useTheme } from '../../src/ui';
 
 const needIcons = {
@@ -54,7 +55,7 @@ function SettingGroup({ children }) {
 }
 
 export default function Profile() {
-  const { data, update, signedIn, user, remindersEnabled, remindersReady, reminderError, setReminders } = useDemo();
+  const { data, update, signedIn, user, remindersEnabled, remindersReady, reminderError, setReminders, releasePushToken } = useDemo();
   const { pinnedId, pin } = usePinnedIdentity();
   const c = useTheme();
   const [message, setMessage] = useState('');
@@ -108,6 +109,8 @@ export default function Profile() {
   }
 
   async function signOut() {
+    try { await releasePushToken(); }
+    catch (problem) { showMessage(problem.message || 'Gagal melepas notifikasi perangkat. Coba kembali.', true); return; }
     const { error } = await supabase.auth.signOut();
     if (error) showMessage('Gagal keluar dari akun. Coba kembali.', true);
   }
@@ -116,7 +119,7 @@ export default function Profile() {
     <StatusBar style="auto" />
     <ScrollView style={{ flex: 1, backgroundColor: c.ground }} contentContainerStyle={{ paddingBottom: 160 }}>
       <View style={{ backgroundColor: c.ground, paddingHorizontal: 22, paddingTop: 26, paddingBottom: 20, gap: 20 }}>
-        <PageHeader title="Profil saya" />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><PageHeader title="Profil saya" style={{ flex: 1 }} /><NotificationBell /></View>
         <View style={{ minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 15, paddingVertical: 13, borderRadius: 16, backgroundColor: c.surface, borderColor: c.line, borderWidth: 1 }}>
           <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.accentSurface, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: c.accent, fontSize: 21, fontWeight: '700' }}>{displayName.charAt(0).toUpperCase()}</Text>

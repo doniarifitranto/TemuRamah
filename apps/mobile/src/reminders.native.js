@@ -2,18 +2,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 import { buildReminderPlan, newFollowedChanges } from './reminder-plan';
 
 const CHANNEL = 'event-reminders-v1';
 const SOURCE = 'temuramah';
 const settingKey = (userId) => `@temuramah:reminders:${userId}`;
 const seenKey = (userId) => `@temuramah:seen-schedule-changes:${userId}`;
+const pushTokenKey = '@temuramah:expo-push-token';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: false,
+    shouldPlaySound: true,
     shouldSetBadge: false,
   }),
 });
@@ -50,10 +52,39 @@ export async function saveReminderSetting(userId, enabled) {
   await AsyncStorage.setItem(settingKey(userId), String(enabled));
 }
 
-export function listenForReminderNotifications() {
+export async function unregisterPushToken(client) {
+  const token = await AsyncStorage.getItem(pushTokenKey);
+  if (!token) return;
+  const { error } = await client.rpc('unregister_push_token', { p_token: token });
+  if (error) throw error;
+  await AsyncStorage.removeItem(pushTokenKey);
+}
+
+export async function syncPushRegistration(client, enabled) {
+  if (!enabled) return unregisterPushToken(client);
+  // The current iOS build has APNs disabled; keep its local reminders working
+  // without attempting remote registration until iOS credentials are set up.
+  if (Platform.OS === 'ios') return;
+  await ensureChannel();
+  if (!await notificationsAllowed()) return;
+  const projectId = Constants.easConfig?.projectId || Constants.expoConfig?.extra?.eas?.projectId;
+  if (!projectId) throw new Error('ID proyek Expo belum dikonfigurasi untuk push notification.');
+  const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+  const previousToken = await AsyncStorage.getItem(pushTokenKey);
+  const { error } = await client.rpc('register_push_token', { p_token: token, p_platform: Platform.OS });
+  if (error) throw error;
+  await AsyncStorage.setItem(pushTokenKey, token);
+  if (previousToken && previousToken !== token) {
+    const { error: oldTokenError } = await client.rpc('unregister_push_token', { p_token: previousToken });
+    if (oldTokenError) throw oldTokenError;
+  }
+}
+
+export function listenForReminderNotifications(onReceived) {
   const received = Notifications.addNotificationReceivedListener((notification) => {
-    if (AppState.currentState === 'active' && notification.request.content.data?.source === SOURCE && notification.request.content.data?.kind === 'reminder') {
+    if (AppState.currentState === 'active' && notification.request.content.data?.source === SOURCE && ['reminder', 'schedule-change', 'payment-started', 'payment-success'].includes(notification.request.content.data?.kind)) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      onReceived?.();
     }
   });
   return () => received.remove();
@@ -77,6 +108,9 @@ async function notifyNewChanges(data, userId, enabled) {
   if (enabled && changes.length && AppState.currentState !== 'active') return;
   await AsyncStorage.setItem(seenKey(userId), JSON.stringify(ids));
   if (!enabled || !changes.length || !await notificationsAllowed()) return;
+  // Registered devices receive schedule changes from the server, including
+  // while the app is closed. Avoid a second local alert when they next refresh.
+  if (await AsyncStorage.getItem(pushTokenKey)) return;
   const latest = [...changes].sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt)).at(-1);
   const event = data.events.find((item) => item.id === latest.eventId);
   await Notifications.scheduleNotificationAsync({

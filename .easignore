@@ -1,0 +1,19 @@
+node_modules/
+.next/
+.expo/
+dist/
+dist-android/
+test-results/
+playwright-report/
+.env
+.env.local
+.env.*.local
+coverage/
+*.log
+supabase/.temp/
+apps/mobile/google-services.json
+apps/mobile/firebase-service-account.json
+
+# The Android app config is public, and the native build needs this file.
+# Keep the private Firebase service account key excluded above.
+!apps/mobile/google-services.json

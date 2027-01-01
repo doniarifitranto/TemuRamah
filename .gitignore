@@ -11,3 +11,5 @@ playwright-report/
 coverage/
 *.log
 supabase/.temp/
+apps/mobile/google-services.json
+apps/mobile/firebase-service-account.json

@@ -15,7 +15,7 @@ export default function AuthScreen() {
   const { next, id } = useLocalSearchParams();
   const fallback = next === 'checkout' && typeof id === 'string'
     ? `/checkout/${id}`
-    : next === 'profile' ? '/(tabs)/profile' : '/(tabs)/tickets';
+    : next === 'profile' ? '/(tabs)/profile' : next === 'notifications' ? '/notifications' : '/(tabs)/tickets';
 
   useEffect(() => {
     if (!signedIn) return;
