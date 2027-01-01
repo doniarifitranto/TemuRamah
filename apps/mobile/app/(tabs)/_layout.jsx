@@ -7,7 +7,6 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from '../../src/ui';
 import { Touch } from '../../src/motion';
 import { useDemo } from '../../src/store';
-import { colors } from '../../src/ui';
 function TabIcon({ name, focused, size, color, theme }) {
   return <Ionicons name={name} color={focused ? theme.accent : color} size={size} />;
 }
@@ -48,7 +47,7 @@ export default function TabLayout() {
         headerStyle: { backgroundColor: c.surface },
         headerTintColor: c.ink,
         headerShadowVisible: false,
-        tabBarActiveTintColor: c.ink,
+        tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c.muted,
         tabBarStyle,
         tabBarLabelStyle: { fontSize: 12, paddingBottom: 4, fontWeight: '600' },
@@ -71,9 +70,9 @@ export default function TabLayout() {
         options={{
           title: 'Tiket saya',
           headerShown: false,
-          tabBarStyle: signedIn ? tabBarStyle : { ...tabBarStyle, backgroundColor: colors.brandDeep, borderTopColor: '#35414a' },
-          tabBarActiveTintColor: signedIn ? c.ink : colors.accent,
-          tabBarInactiveTintColor: signedIn ? c.muted : '#b5bec6',
+          tabBarStyle,
+          tabBarActiveTintColor: c.accent,
+          tabBarInactiveTintColor: c.muted,
           tabBarIcon: ({ color, size, focused }) => (
             <TabIcon name={focused ? 'ticket' : 'ticket-outline'} color={color} size={size} focused={focused} theme={c} />
           ),

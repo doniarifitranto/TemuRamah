@@ -2,40 +2,52 @@
 @import 'uniwind';
 @import 'heroui-native/styles';
 
-/* Keep HeroUI Native components aligned with the existing TemuRamah palette. */
+/* Shared TemuRamah roles for HeroUI Native and the React Native screens. */
 @layer theme {
   :root {
     @variant light {
-      --background: #f3f5f4;
-      --foreground: #232a31;
+      --background: #faf8f2;
+      --foreground: #20262b;
       --surface: #ffffff;
       --surface-foreground: var(--foreground);
-      --muted: #5d6873;
-      --border: #d8dfe4;
-      --separator: #d8dfe4;
-      --accent: #f5cf63;
-      --accent-foreground: #232a31;
+      --muted: #59636b;
+      --border: #d9e0e3;
+      --separator: #d9e0e3;
+      --accent: #0072b2;
+      --accent-foreground: #ffffff;
       --danger: #943d33;
       --danger-foreground: #ffffff;
+      --success: #267057;
+      --success-foreground: #ffffff;
+      --warning: #9a6118;
+      --warning-foreground: #ffffff;
       --field-background: var(--surface);
       --field-foreground: var(--foreground);
-      --focus: #946912;
+      --field-placeholder: var(--muted);
+      --field-border: var(--border);
+      --focus: var(--accent);
     }
 
     @variant dark {
-      --background: #151b20;
-      --foreground: #f4f6f7;
-      --surface: #232b32;
+      --background: #121e26;
+      --foreground: #f4f7f8;
+      --surface: #1c2b34;
       --surface-foreground: var(--foreground);
-      --muted: #bec8d0;
-      --border: #4a5661;
-      --separator: #4a5661;
-      --accent: #f5cf63;
-      --accent-foreground: #232a31;
+      --muted: #b9c9d1;
+      --border: #40525d;
+      --separator: #40525d;
+      --accent: #81c9f1;
+      --accent-foreground: #0b2638;
       --danger: #ffb4a8;
-      --danger-foreground: #232a31;
+      --danger-foreground: #20262b;
+      --success: #8dd8b2;
+      --success-foreground: #0b2638;
+      --warning: #e7c57f;
+      --warning-foreground: #20262b;
       --field-background: var(--surface);
       --field-foreground: var(--foreground);
+      --field-placeholder: var(--muted);
+      --field-border: var(--border);
       --focus: var(--accent);
     }
   }

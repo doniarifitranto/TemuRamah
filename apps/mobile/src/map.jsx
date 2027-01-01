@@ -12,7 +12,7 @@ import Svg, {
   Circle,
   Image as SvgImage,
 } from 'react-native-svg';
-import { AREA_TYPES } from '@temuramah/shared';
+import { AREA_TYPES, FACILITY_CATEGORIES, eventFacilities } from '@temuramah/shared';
 import { useDemo } from './store';
 import { PageHeader } from './page-header';
 import {
@@ -47,6 +47,7 @@ export default function MapScreen() {
   if (!data) return <Loading />;
   const event = data.events.find((item) => item.id === id);
   const areas = data.areas.filter((area) => area.eventId === id);
+  const facilities = event ? eventFacilities(event, areas) : [];
   const visible = areas.filter(
     (area) =>
       filter === 'all' ||
@@ -85,7 +86,7 @@ export default function MapScreen() {
       />
       <View
         style={{
-          backgroundColor: highContrast ? '#26323a' : '#eef1f2',
+          backgroundColor: highContrast ? '#12384c' : '#eaf4fa',
           borderRadius: 10,
           overflow: 'hidden',
           borderWidth: 1,
@@ -144,12 +145,12 @@ export default function MapScreen() {
                   fill={
                     selected === item.id
                       ? highContrast
-                        ? '#232a31'
-                        : '#f4cf69'
-                      : '#fff'
+                        ? '#12384c'
+                        : '#eaf4fa'
+                      : '#ffffff'
                   }
                   fillOpacity={event?.mapImageUrl ? selected === item.id ? 0.92 : 0.84 : 1}
-                  stroke="#232a31"
+                  stroke="#20262b"
                   strokeWidth={selected === item.id ? 5 : 2}
                 />
                 <Rect
@@ -166,12 +167,12 @@ export default function MapScreen() {
                   fontSize={40}
                   fontWeight="700"
                   fill={
-                    selected === item.id && highContrast ? '#fff' : '#232a31'
+                    selected === item.id && highContrast ? '#ffffff' : '#20262b'
                   }
                 >
                   {number}
                 </SvgText>
-                {g.width > 0.14 && <SvgText x={(g.x + g.width / 2) * 1000} y={(g.y + g.height / 2) * 700 + 40} textAnchor="middle" fontSize={21} fontWeight="600" fill={selected === item.id && highContrast ? '#fff' : '#232a31'}>{item.name.length > 19 ? `${item.name.slice(0, 17)}…` : item.name}</SvgText>}
+                {g.width > 0.14 && <SvgText x={(g.x + g.width / 2) * 1000} y={(g.y + g.height / 2) * 700 + 40} textAnchor="middle" fontSize={21} fontWeight="600" fill={selected === item.id && highContrast ? '#ffffff' : '#20262b'}>{item.name.length > 19 ? `${item.name.slice(0, 17)}…` : item.name}</SvgText>}
               </G>
             );
           })}
@@ -229,9 +230,13 @@ export default function MapScreen() {
               ? 'Dapat diakses tanpa tangga'
               : 'Akses tanpa tangga belum tersedia'}
           </Body>
-          {area.facilities.map((facility) => (
-            <Body key={facility}>• {facility}</Body>
-          ))}
+          {FACILITY_CATEGORIES.map((category) => {
+            const items = (area.facilities || []).map((id) => facilities.find((facility) => facility.id === id)).filter((facility) => facility?.category === category.id);
+            return items.length ? <View key={category.id} style={{ gap: 4 }}>
+              <Muted style={{ fontWeight: '700' }}>{category.label}</Muted>
+              {items.map((facility) => <Body key={facility.id}>• {facility.name}</Body>)}
+            </View> : null;
+          })}
         </Panel>
       )}
       <Button

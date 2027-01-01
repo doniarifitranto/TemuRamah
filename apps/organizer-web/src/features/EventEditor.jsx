@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Save, Send, CheckCircle, Info } from 'lucide-react';
+import { Save, Send, Plus, Trash2 } from 'lucide-react';
 import {
   ACCESSIBILITY,
+  FACILITY_CATEGORIES,
   TIME_ZONES,
+  accessibilityFromFacilities,
+  eventFacilities,
   money,
   validateEvent,
 } from '@temuramah/shared';
@@ -32,7 +35,9 @@ export function fromLocalInput(value, zone) {
   ).toISOString();
 }
 export default function EventEditor({ event, data, commit, section, setTab }) {
-  const [draft, setDraft] = useState(event);
+  const [draft, setDraft] = useState(() => ({ ...event, facilityCatalog: eventFacilities(event, data.areas) }));
+  const [facilityNames, setFacilityNames] = useState({ existing: '', event: '', accessible: '' });
+  const [facilityError, setFacilityError] = useState('');
   const [priceInput, setPriceInput] = useState(String(event.price ?? ''));
   const [errors, setErrors] = useState([]);
   const [imageError, setImageError] = useState('');
@@ -40,6 +45,28 @@ export default function EventEditor({ event, data, commit, section, setTab }) {
   const set = (key, value) =>
     setDraft((current) => ({ ...current, [key]: value }));
   const sold = data.tickets.some((ticket) => ticket.eventId === event.id);
+  function updateFacility(id, patch) {
+    set('facilityCatalog', draft.facilityCatalog.map((facility) => facility.id === id ? { ...facility, ...patch } : facility));
+  }
+  function addFacility(category) {
+    const name = facilityNames[category].trim();
+    if (!name) return;
+    if (draft.facilityCatalog.some((facility) => facility.name.trim().toLocaleLowerCase('id-ID') === name.toLocaleLowerCase('id-ID'))) {
+      setFacilityError('Nama fasilitas sudah digunakan pada acara ini.');
+      return;
+    }
+    setFacilityError('');
+    set('facilityCatalog', [...draft.facilityCatalog, { id: crypto.randomUUID(), name, category, accessibilityKey: null, note: '' }]);
+    setFacilityNames((current) => ({ ...current, [category]: '' }));
+  }
+  function removeFacility(facility) {
+    if (data.areas.some((area) => area.eventId === event.id && (area.facilities || []).includes(facility.id))) {
+      setFacilityError(`Lepas ${facility.name} dari area denah sebelum menghapusnya.`);
+      return;
+    }
+    setFacilityError('');
+    set('facilityCatalog', draft.facilityCatalog.filter((item) => item.id !== facility.id));
+  }
   async function uploadImage(file) {
     if (!file) return;
     setImageError('');
@@ -61,7 +88,11 @@ export default function EventEditor({ event, data, commit, section, setTab }) {
     }
   }
   async function save(publish = false) {
-    const next = { ...draft, status: publish ? 'Published' : draft.status };
+    const next = {
+      ...draft,
+      accessibility: accessibilityFromFacilities(draft.facilityCatalog),
+      status: publish ? 'Published' : draft.status,
+    };
     const issues = validateEvent(next, data.areas, {
       publish: publish || next.status === 'Published',
     });
@@ -78,7 +109,7 @@ export default function EventEditor({ event, data, commit, section, setTab }) {
       )
     )
       return;
-    await commit(
+    const saved = await commit(
       (current) => {
         const result = saveDemoEvent(current, next);
         return changedPlace && event.status === 'Published'
@@ -98,6 +129,7 @@ export default function EventEditor({ event, data, commit, section, setTab }) {
       },
       publish ? 'Acara diterbitkan.' : 'Informasi acara tersimpan.',
     );
+    if (saved) setDraft(next);
   }
   async function changeStatus(status) {
     const message =
@@ -135,12 +167,12 @@ export default function EventEditor({ event, data, commit, section, setTab }) {
           <h2>
             {section === 'details'
               ? 'Informasi utama'
-              : 'Fasilitas aksesibilitas'}
+              : 'Fasilitas acara'}
           </h2>
           <p>
             {section === 'details'
               ? 'Informasi ini membantu pengunjung mempersiapkan kehadirannya.'
-              : 'Jawab keenam fasilitas sesuai kondisi nyata. Tidak tersedia juga merupakan informasi penting.'}
+              : 'Daftarkan fasilitas tempat, fasilitas acara, dan fasilitas aksesibilitas secara terpisah. Pilih fasilitas yang relevan saat menggambar denah.'}
           </p>
         </div>
       </div>
@@ -155,7 +187,7 @@ export default function EventEditor({ event, data, commit, section, setTab }) {
                   onClick={() =>
                     error.field === 'map'
                       ? setTab('map')
-                      : error.field === 'accessibility'
+                      : error.field === 'accessibility' || error.field === 'facilityCatalog'
                         ? setTab('accessibility')
                         : document.getElementById(error.field)?.focus()
                   }
@@ -325,81 +357,49 @@ export default function EventEditor({ event, data, commit, section, setTab }) {
             </div>
           </>
         ) : (
-          <div className="checklist">
-            {ACCESSIBILITY.map((feature) => {
-              const answer = draft.accessibility[feature.id];
-              const areaType =
-                feature.id === 'quiet'
-                  ? 'quiet'
-                  : feature.id === 'restroom'
-                    ? 'accessible-restroom'
-                    : null;
-              return (
-                <fieldset key={feature.id}>
-                  <legend>
-                    <CheckCircle size={20} />
-                    {feature.label}
-                  </legend>
-                  <p>{feature.criterion}</p>
-                  <div className="radio-row">
-                    {[
-                      [true, 'Tersedia'],
-                      [false, 'Tidak tersedia'],
-                    ].map(([value, label]) => (
-                      <label key={label}>
-                        <input
-                          type="radio"
-                          name={feature.id}
-                          checked={answer?.available === value}
-                          onChange={() =>
-                            set('accessibility', {
-                              ...draft.accessibility,
-                              [feature.id]: {
-                                note: answer?.note || '',
-                                available: value,
-                              },
-                            })
-                          }
-                        />
-                        {label}
+          <div className="facility-groups">
+            {FACILITY_CATEGORIES.map((category) => {
+              const facilities = draft.facilityCatalog.filter((facility) => facility.category === category.id);
+              return <fieldset className="facility-group" key={category.id}>
+                <legend>{category.label} <span>{facilities.length}</span></legend>
+                <p>{category.id === 'existing' ? 'Fasilitas yang sudah ada di tempat acara.' : category.id === 'event' ? 'Fasilitas yang disediakan khusus selama acara.' : 'Layanan dan fasilitas untuk pengunjung dengan kebutuhan akses.'}</p>
+                <div className="facility-list">
+                  {facilities.map((facility) => <div className="facility-item" key={facility.id}>
+                    <label className="facility-name">
+                      <span>Nama fasilitas</span>
+                      <input required maxLength={80} value={facility.name} onChange={(e) => updateFacility(facility.id, { name: e.target.value })} />
+                    </label>
+                    <label>
+                      <span>Kelompok</span>
+                      <select value={facility.category} onChange={(e) => updateFacility(facility.id, { category: e.target.value, accessibilityKey: e.target.value === 'accessible' ? facility.accessibilityKey : null })}>
+                        {FACILITY_CATEGORIES.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                      </select>
+                    </label>
+                    {category.id === 'accessible' && <>
+                      <label>
+                        <span>Dukungan pencarian</span>
+                        <select value={facility.accessibilityKey || ''} onChange={(e) => updateFacility(facility.id, { accessibilityKey: e.target.value || null })}>
+                          <option value="">Tanpa label khusus</option>
+                          {ACCESSIBILITY.map((feature) => <option key={feature.id} value={feature.id}>{feature.label}</option>)}
+                        </select>
                       </label>
-                    ))}
-                  </div>
-                  <Field
-                    label={`Catatan ${feature.label.toLowerCase()} (opsional)`}
-                  >
-                    <input
-                      value={answer?.note || ''}
-                      onChange={(e) =>
-                        set('accessibility', {
-                          ...draft.accessibility,
-                          [feature.id]: { ...answer, note: e.target.value },
-                        })
-                      }
-                      placeholder="Detail yang perlu diketahui pengunjung"
-                    />
-                  </Field>
-                  {answer?.available &&
-                    areaType &&
-                    !data.areas.some(
-                      (area) =>
-                        area.eventId === event.id && area.type === areaType,
-                    ) && (
-                      <p className="inline-warning">
-                        <Info size={16} />
-                        Fasilitas belum ditandai pada denah.{' '}
-                        <button
-                          type="button"
-                          className="text-button"
-                          onClick={() => setTab('map')}
-                        >
-                          Buka denah
-                        </button>
-                      </p>
-                    )}
-                </fieldset>
-              );
+                      <label className="facility-note">
+                        <span>Keterangan untuk pengunjung</span>
+                        <input maxLength={240} value={facility.note || ''} onChange={(e) => updateFacility(facility.id, { note: e.target.value })} placeholder="Contoh: tersedia di pintu timur" />
+                      </label>
+                    </>}
+                    <button type="button" className="facility-remove" aria-label={`Hapus ${facility.name}`} title={`Hapus ${facility.name}`} onClick={() => removeFacility(facility)}><Trash2 size={17} /></button>
+                  </div>)}
+                  {!facilities.length && <p className="facility-empty">Belum ada fasilitas di kelompok ini.</p>}
+                </div>
+                <div className="facility-add">
+                  <input aria-label={`Tambah ${category.label.toLowerCase()}`} maxLength={80} placeholder="Nama fasilitas baru" value={facilityNames[category.id]} onChange={(e) => { setFacilityError(''); setFacilityNames((current) => ({ ...current, [category.id]: e.target.value })); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addFacility(category.id); } }} />
+                  <Button type="button" variant="outline" onClick={() => addFacility(category.id)}><Plus size={16} /> Tambah</Button>
+                </div>
+              </fieldset>;
             })}
+            {facilityError && <p className="inline-warning" role="alert">{facilityError}</p>}
+            <p className="facility-help">Simpan fasilitas, lalu buka <button type="button" className="text-button" onClick={() => setTab('map')}>Denah lokasi</button> untuk menandai fasilitas pada setiap area. Label dukungan pencarian hanya digunakan bila fasilitas benar-benar tersedia.</p>
           </div>
         )}
         <div className="form-actions">

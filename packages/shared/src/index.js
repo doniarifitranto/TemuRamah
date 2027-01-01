@@ -58,15 +58,41 @@ export const AREA_TYPES = [
   ['entrance', 'Pintu masuk / keluar'],
   ['other', 'Lainnya'],
 ].map(([id, label]) => ({ id, label }));
-export const FACILITIES = [
-  'Akses tanpa tangga',
-  'Tempat duduk prioritas',
-  'Air minum',
-  'Pengisian daya',
-  'Meja informasi',
-  'Titik juru bahasa',
-  'Pertolongan pertama',
+export const FACILITY_CATEGORIES = [
+  { id: 'existing', label: 'Fasilitas tempat' },
+  { id: 'event', label: 'Fasilitas acara' },
+  { id: 'accessible', label: 'Fasilitas aksesibilitas' },
 ];
+const legacyAccessKeys = {
+  'Akses tanpa tangga': 'wheelchair',
+  'Juru bahasa isyarat': 'interpreter',
+  'Titik juru bahasa': 'interpreter',
+  'Teks / takarir': 'captioning',
+  'Area tenang': 'quiet',
+  'Toilet aksesibel': 'restroom',
+  'Pengumuman visual': 'visual',
+};
+export function eventFacilities(event, areas = []) {
+  if (Array.isArray(event.facilityCatalog)) return event.facilityCatalog;
+  const names = new Set(areas.filter((area) => area.eventId === event.id).flatMap((area) => area.facilities || []));
+  for (const feature of ACCESSIBILITY) if (event.accessibility?.[feature.id]?.available) names.add(feature.label);
+  return [...names].map((name) => ({
+    id: name,
+    name,
+    category: event.accessibility?.[legacyAccessKeys[name]]?.available ? 'accessible' : 'existing',
+    accessibilityKey: event.accessibility?.[legacyAccessKeys[name]]?.available ? legacyAccessKeys[name] : null,
+    note: event.accessibility?.[legacyAccessKeys[name]]?.available ? event.accessibility[legacyAccessKeys[name]].note || '' : '',
+  }));
+}
+export function accessibilityFromFacilities(facilities) {
+  return Object.fromEntries(ACCESSIBILITY.map((feature) => {
+    const matches = facilities.filter((facility) => facility.category === 'accessible' && facility.accessibilityKey === feature.id);
+    return [feature.id, {
+      available: matches.length > 0,
+      note: [...new Set(matches.map((facility) => facility.note?.trim()).filter(Boolean))].join(' · '),
+    }];
+  }));
+}
 export const TIME_ZONES = [
   { id: 'Asia/Jakarta', label: 'WIB' },
   { id: 'Asia/Makassar', label: 'WITA' },
@@ -165,6 +191,22 @@ export function orderTotal(price, serviceFee, quantity) {
 }
 export function validateEvent(event, areas = [], { publish = false } = {}) {
   const errors = [];
+  if (event.facilityCatalog !== undefined) {
+    const facilities = event.facilityCatalog;
+    const names = new Set();
+    const ids = new Set();
+    if (!Array.isArray(facilities)) errors.push({ field: 'facilityCatalog', message: 'Daftar fasilitas tidak valid.' });
+    else for (const facility of facilities) {
+      const name = facility?.name?.trim();
+      const normalized = name?.toLocaleLowerCase('id-ID');
+      if (!facility?.id || !name || name.length > 80 || !FACILITY_CATEGORIES.some((category) => category.id === facility.category) || (facility.accessibilityKey && (facility.category !== 'accessible' || !ACCESSIBILITY.some((feature) => feature.id === facility.accessibilityKey))) || names.has(normalized) || ids.has(facility.id)) {
+        errors.push({ field: 'facilityCatalog', message: 'Periksa nama, kelompok, dan label dukungan fasilitas. Nama tidak boleh sama.' });
+        break;
+      }
+      names.add(normalized);
+      ids.add(facility.id);
+    }
+  }
   for (const [key, label] of [
     ['name', 'Nama acara'],
     ['description', 'Deskripsi'],

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
-import { colors } from './ui';
+import { useTheme } from './ui';
 import { PageHeader } from './page-header';
 import { configured, supabase } from './supabase';
 import { useAuthFeedback } from './auth-feedback';
@@ -10,22 +10,19 @@ import { emailError, passwordErrors } from './auth-validation';
 
 WebBrowser.maybeCompleteAuthSession();
 
-const dimText = '#b5bec6';
-const fieldColor = '#252e37';
-const fieldBorder = '#35414a';
-
 function FormField({ label, value, onChangeText, onBlur, error, password, visible, onToggleVisible, ...props }) {
+  const c = useTheme();
   return <View style={{ gap: 8 }}>
-    <Text style={{ color: colors.surface, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+    <Text style={{ color: c.ink, fontSize: 14, fontWeight: '600' }}>{label}</Text>
     <View style={{ justifyContent: 'center' }}>
       <TextInput
         accessibilityLabel={label}
         value={value}
         onChangeText={onChangeText}
         onBlur={onBlur}
-        placeholderTextColor="#8f9aa4"
+        placeholderTextColor={c.muted}
         secureTextEntry={password && !visible}
-        style={{ minHeight: 54, paddingHorizontal: 18, paddingRight: password ? 58 : 18, borderRadius: 18, backgroundColor: fieldColor, borderColor: error ? colors.error : fieldBorder, borderWidth: 1, color: colors.surface, fontSize: 15 }}
+        style={{ minHeight: 54, paddingHorizontal: 18, paddingRight: password ? 58 : 18, borderRadius: 16, backgroundColor: c.surface, borderColor: error ? c.error : c.line, borderWidth: 1, color: c.ink, fontSize: 15 }}
         {...props}
       />
       {password && <Pressable
@@ -35,28 +32,30 @@ function FormField({ label, value, onChangeText, onBlur, error, password, visibl
         onPress={onToggleVisible}
         style={{ position: 'absolute', right: 5, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={21} color={dimText} />
+        <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={21} color={c.muted} />
       </Pressable>}
     </View>
-    {!!error && <Text accessibilityLiveRegion="polite" style={{ color: '#ffb4a8', fontSize: 12, lineHeight: 18 }}>{error}</Text>}
+    {!!error && <Text accessibilityLiveRegion="polite" style={{ color: c.error, fontSize: 13, lineHeight: 18 }}>{error}</Text>}
   </View>;
 }
 
 function AuthButton({ label, onPress, disabled, secondary = false, icon }) {
+  const c = useTheme();
   return <Pressable
     accessibilityRole="button"
     accessibilityLabel={label}
     accessibilityState={{ disabled: !!disabled }}
     disabled={disabled}
     onPress={onPress}
-    style={{ minHeight: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, backgroundColor: secondary ? '#252e37' : colors.accent, opacity: disabled ? 0.55 : 1 }}
+    style={{ minHeight: 54, borderRadius: 16, borderWidth: 1, borderColor: secondary ? c.line : c.accent, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, backgroundColor: secondary ? c.surface : c.accent, opacity: disabled ? 0.55 : 1 }}
   >
-    {icon && <Ionicons name={icon} size={19} color={secondary ? colors.surface : colors.ink} />}
-    <Text style={{ color: secondary ? colors.surface : colors.ink, fontSize: 15, fontWeight: '700' }}>{label}</Text>
+    {icon && <Ionicons name={icon} size={19} color={secondary ? c.accent : c.onAccent} />}
+    <Text style={{ color: secondary ? c.accent : c.onAccent, fontSize: 15, fontWeight: '700' }}>{label}</Text>
   </Pressable>;
 }
 
 export function LoginPanel() {
+  const c = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [register, setRegister] = useState(false);
@@ -132,8 +131,8 @@ export function LoginPanel() {
   }
 
   return <View style={{ flex: 1, gap: 18 }}>
-    <PageHeader dark center title={register ? 'Buat akun Anda' : 'Masuk ke akun Anda'} subtitle={register ? 'Daftar untuk menyimpan tiket dan mengikuti acara.' : 'Masuk untuk melihat tiket dan melanjutkan pemesanan acara.'} style={{ marginBottom: 8 }} />
-    {!configured ? <Text style={{ color: '#ffb4a8' }}>Konfigurasi layanan akun belum tersedia.</Text> : <>
+    <PageHeader center title={register ? 'Buat akun Anda' : 'Masuk ke akun Anda'} subtitle={register ? 'Daftar untuk menyimpan tiket dan mengikuti acara.' : 'Masuk untuk melihat tiket dan melanjutkan pemesanan acara.'} style={{ marginBottom: 8 }} />
+    {!configured ? <Text style={{ color: c.error }}>Konfigurasi layanan akun belum tersedia.</Text> : <>
       <FormField
         label="Email"
         placeholder="nama@email.com"
@@ -156,20 +155,20 @@ export function LoginPanel() {
           onBlur={() => setTouched((current) => ({ ...current, password: true }))}
           error={touched.password ? invalidPassword[0] : ''}
         />
-        {register && <Text style={{ color: dimText, fontSize: 12, lineHeight: 18 }}>Minimal 8 karakter, diawali huruf kapital, dan mengandung karakter khusus.</Text>}
-        {touched.password && invalidPassword.slice(1).map((error) => <Text key={error} style={{ color: '#ffb4a8', fontSize: 12, lineHeight: 18 }}>{error}</Text>)}
+        {register && <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>Minimal 8 karakter, diawali huruf kapital, dan mengandung karakter khusus.</Text>}
+        {touched.password && invalidPassword.slice(1).map((error) => <Text key={error} style={{ color: c.error, fontSize: 13, lineHeight: 18 }}>{error}</Text>)}
       </View>
-      {!!message && <Text accessibilityLiveRegion="polite" style={{ color: message.error ? '#ffb4a8' : colors.accent, fontSize: 13, lineHeight: 19 }}>{message.text}</Text>}
+      {!!message && <Text accessibilityLiveRegion="polite" style={{ color: message.error ? c.error : c.accent, fontSize: 13, lineHeight: 19 }}>{message.text}</Text>}
       <AuthButton label={busy ? 'Memproses…' : register ? 'Daftar' : 'Masuk'} onPress={emailAuth} disabled={busy} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 4 }}>
-        <View style={{ height: 1, flex: 1, backgroundColor: fieldBorder }} />
-        <Text style={{ color: dimText, fontSize: 13 }}>atau</Text>
-        <View style={{ height: 1, flex: 1, backgroundColor: fieldBorder }} />
+        <View style={{ height: 1, flex: 1, backgroundColor: c.line }} />
+        <Text style={{ color: c.muted, fontSize: 13 }}>atau</Text>
+        <View style={{ height: 1, flex: 1, backgroundColor: c.line }} />
       </View>
       <AuthButton label="Masuk dengan Google" onPress={googleAuth} disabled={busy} secondary icon="logo-google" />
       <View style={{ flex: 1, minHeight: 28 }} />
       <Pressable accessibilityRole="button" onPress={switchMode} disabled={busy} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: dimText, fontSize: 13 }}>{register ? 'Sudah punya akun? ' : 'Belum punya akun? '}<Text style={{ color: colors.accent, fontWeight: '700' }}>{register ? 'Masuk' : 'Daftar'}</Text></Text>
+        <Text style={{ color: c.muted, fontSize: 13 }}>{register ? 'Sudah punya akun? ' : 'Belum punya akun? '}<Text style={{ color: c.accent, fontWeight: '700' }}>{register ? 'Masuk' : 'Daftar'}</Text></Text>
       </Pressable>
     </>}
   </View>;

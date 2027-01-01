@@ -12,31 +12,38 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import SkeletonBox from './SkeletonBox';
 export const colors = {
-  ink: '#232a31',
-  muted: '#5d6873',
-  ground: '#f3f5f4',
+  ink: '#20262b',
+  muted: '#59636b',
+  ground: '#faf8f2',
   surface: '#ffffff',
-  line: '#d8dfe4',
-  accent: '#f5cf63',
-  brandDeep: '#172027',
-  eyebrow: '#8a6414',
-  onDarkMuted: '#b5bec6',
-  onAccent: '#232a31',
+  line: '#d9e0e3',
+  accent: '#0072b2',
+  accentSurface: '#eaf4fa',
+  brandDeep: '#12384c',
+  eyebrow: '#00659d',
+  onDarkMuted: '#c9dbe5',
+  onDarkLine: '#8baab9',
+  onAccent: '#ffffff',
   error: '#943d33',
-  soft: '#e9f1ee',
+  errorSurface: '#fff1ed',
+  soft: '#eaf4fa',
 };
 export function useTheme() {
   return useColorScheme() === 'dark'
     ? {
         ...colors,
-        ink: '#f4f6f7',
-        muted: '#bec8d0',
-        ground: '#151b20',
-        eyebrow: colors.accent,
-        surface: '#232b32',
-        line: '#4a5661',
+        ink: '#f4f7f8',
+        muted: '#b9c9d1',
+        ground: '#121e26',
+        eyebrow: '#81c9f1',
+        surface: '#1c2b34',
+        line: '#40525d',
+        accent: '#81c9f1',
+        accentSurface: '#203b4b',
+        onAccent: '#0b2638',
         error: '#ffb4a8',
-        soft: '#273b38',
+        errorSurface: '#4b2c2a',
+        soft: '#203b4b',
       }
     : colors;
 }
@@ -149,7 +156,7 @@ export function Notice({ children, error = false }) {
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={[s.notice, { backgroundColor: error ? (c.ground === colors.ground ? '#fff1ed' : '#4b2c2a') : c.soft, borderColor: error ? c.error : c.line }]}
+      style={[s.notice, { backgroundColor: error ? c.errorSurface : c.soft, borderColor: error ? c.error : c.line }]}
     >
       <Ionicons
         name={error ? 'alert-circle-outline' : 'information-circle-outline'}
@@ -194,24 +201,24 @@ export function Chip({ label, selected, onPress, icon }) {
       style={[
         s.chip,
         {
-          backgroundColor: selected ? c.accent : c.surface,
+          backgroundColor: selected ? c.accentSurface : c.surface,
           borderColor: selected ? c.accent : c.line,
         },
       ]}
     >
       {icon && (
-        <Ionicons name={icon} size={17} color={selected ? c.onAccent : c.ink} />
+        <Ionicons name={icon} size={17} color={selected ? c.accent : c.ink} />
       )}
       <Text
         style={{
           fontSize: 14,
           fontWeight: selected ? '600' : '400',
-          color: selected ? c.onAccent : c.ink,
+          color: selected ? c.accent : c.ink,
         }}
       >
         {label}
       </Text>
-      {selected && <Ionicons name="checkmark" size={16} color={c.onAccent} />}
+      {selected && <Ionicons name="checkmark" size={16} color={c.accent} />}
     </Pressable>
   );
 }
@@ -252,9 +259,10 @@ export function Loading({ top = false }) {
   );
 }
 export function Empty({ title, children }) {
+  const c = useTheme();
   return (
     <View style={s.empty}>
-      <Ionicons name="calendar-outline" size={36} color="#7b8792" />
+      <Ionicons name="calendar-outline" size={36} color={c.accent} />
       <Heading small>{title}</Heading>
       <Muted>{children}</Muted>
     </View>
@@ -329,7 +337,7 @@ export const s = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: 40, gap: 16 },
   divider: {
     borderBottomWidth: 1,
-    borderBottomColor: '#d8dfe4',
+    borderBottomColor: colors.line,
     marginVertical: 8,
   },
 });

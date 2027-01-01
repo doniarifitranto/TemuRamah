@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Plus, MousePointer2, Save, Trash2, MapPin } from 'lucide-react';
-import { AREA_TYPES, FACILITIES } from '@temuramah/shared';
+import { AREA_TYPES, FACILITY_CATEGORIES, eventFacilities } from '@temuramah/shared';
 import {
   demoId,
   saveDemoArea,
@@ -9,7 +9,7 @@ import {
 import { Field } from '../components/common';
 import { Button } from '../components/ui/button';
 import { supabase } from '../services/supabase';
-export default function MapEditor({ event, data, commit }) {
+export default function MapEditor({ event, data, commit, setTab }) {
   const [selected, setSelected] = useState(null);
   const [draw, setDraw] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -19,6 +19,7 @@ export default function MapEditor({ event, data, commit }) {
   const svg = useRef(null);
   const fileInput = useRef(null);
   const areas = data.areas.filter((area) => area.eventId === event.id);
+  const facilityCatalog = eventFacilities(event, areas);
   function storedBackgroundPath(url) {
     if (!url) return null;
     try {
@@ -433,28 +434,28 @@ export default function MapEditor({ event, data, commit }) {
                   </Field>
                 ))}
               </div>
-              <fieldset>
-                <legend>Fasilitas</legend>
-                {FACILITIES.map((facility) => (
-                  <label className="checkbox" key={facility}>
-                    <input
-                      type="checkbox"
-                      checked={draft.facilities.includes(facility)}
-                      onChange={(e) =>
-                        setDraft({
+              <div className="map-facilities">
+                <div className="map-facilities-heading"><strong>Fasilitas di area ini</strong><button type="button" className="text-button" onClick={() => setTab('accessibility')}>Kelola fasilitas</button></div>
+                {facilityCatalog.length ? FACILITY_CATEGORIES.map((category) => {
+                  const options = facilityCatalog.filter((facility) => facility.category === category.id);
+                  return options.length > 0 && <fieldset key={category.id}>
+                    <legend>{category.label}</legend>
+                    {options.map((facility) => <label className="checkbox" key={facility.id}>
+                      <input
+                        type="checkbox"
+                        checked={(draft.facilities || []).includes(facility.id)}
+                        onChange={(e) => setDraft({
                           ...draft,
                           facilities: e.target.checked
-                            ? [...draft.facilities, facility]
-                            : draft.facilities.filter(
-                                (item) => item !== facility,
-                              ),
-                        })
-                      }
-                    />
-                    {facility}
-                  </label>
-                ))}
-              </fieldset>
+                            ? [...(draft.facilities || []), facility.id]
+                            : (draft.facilities || []).filter((id) => id !== facility.id),
+                        })}
+                      />
+                      {facility.name}
+                    </label>)}
+                  </fieldset>;
+                }) : <p className="facility-empty">Belum ada fasilitas. Tambahkan di tab Aksesibilitas, lalu kembali ke denah.</p>}
+              </div>
               <div className="form-actions">
                 <Button type="submit">
                   <Save size={16} />

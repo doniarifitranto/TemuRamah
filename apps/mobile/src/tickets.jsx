@@ -22,7 +22,6 @@ import { groupTicketsByOrder } from './ticket-groups';
 import { BrandHero } from './brand-hero';
 import { PageHeader } from './page-header';
 import {
-  colors,
   Screen,
   Heading,
   Body,
@@ -113,7 +112,7 @@ export function CheckoutScreen() {
                     setQuantity(quantity - 1);
                     setNeeds(choices.slice(0, -1));
                   }}
-                  style={{ width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: quantity === 1 ? '#aeb7bb' : '#69757c', alignItems: 'center', justifyContent: 'center', opacity: quantity === 1 ? 0.5 : 1 }}
+                  style={{ width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: quantity === 1 ? 0.5 : 1 }}
                 ><Ionicons name="remove" size={22} color={c.ink} /></Pressable>
                 <Body style={{ fontSize: 21, fontWeight: '700' }}>
                   {quantity}
@@ -126,7 +125,7 @@ export function CheckoutScreen() {
                     setQuantity(quantity + 1);
                     setNeeds([...choices, [...data.profileNeeds]]);
                   }}
-                  style={{ width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: quantity === 5 ? '#aeb7bb' : '#69757c', alignItems: 'center', justifyContent: 'center', opacity: quantity === 5 ? 0.5 : 1 }}
+                  style={{ width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: quantity === 5 ? 0.5 : 1 }}
                 ><Ionicons name="add" size={22} color={c.ink} /></Pressable>
               </View>
             </View>
@@ -211,6 +210,7 @@ export function CheckoutScreen() {
 function TicketBookingCard({ group }) {
   const c = useTheme();
   const { event, tickets } = group;
+  const disrupted = event?.status === 'Cancelled' || event?.status === 'Postponed';
   const validCount = tickets.filter((ticket) => ticket.status === 'Valid').length;
   let status = TICKET_STATUS[tickets[0].status];
   if (event?.status === 'Cancelled') status = 'Acara dibatalkan';
@@ -229,7 +229,9 @@ function TicketBookingCard({ group }) {
     </View>
     <Heading small>{event?.name || 'Acara'}</Heading>
     <Muted>{event ? `${eventDate(event.startsAt, event.timeZone)} · ${event.city}` : 'Acara tidak tersedia'}</Muted>
-    <Body style={{ fontWeight: '600', fontSize: 12 }}>{status}</Body>
+    <View style={{ alignSelf: 'flex-start', backgroundColor: disrupted ? c.errorSurface : c.accentSurface, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 }}>
+      <Body style={{ color: disrupted ? c.error : c.accent, fontWeight: '700', fontSize: 13 }}>{status}</Body>
+    </View>
     <Button icon="qr-code-outline" accessibilityLabel={`${group.upcoming ? 'Buka' : 'Lihat detail'} ${tickets.length} tiket untuk ${event?.name || 'acara'}`} onPress={() => router.push(`/tickets/${tickets[0].id}`)}>
       {group.upcoming ? 'Buka' : 'Lihat detail'} {tickets.length > 1 ? `${tickets.length} tiket` : 'tiket'}
     </Button>
@@ -241,6 +243,7 @@ function TicketBookingCard({ group }) {
 
 export function TicketsScreen() {
   const { data, signedIn, user, refresh, error } = useDemo();
+  const c = useTheme();
   const { height } = useWindowDimensions();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState('');
@@ -255,19 +258,19 @@ export function TicketsScreen() {
   if (!data) return <Loading top />;
   if (!signedIn)
     return (
-      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.brandDeep }}>
-        <StatusBar style="light" />
+      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: c.ground }}>
+        <StatusBar style="auto" />
         <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
           <BrandHero height={Math.min(420, Math.max(290, height * 0.5))} />
-          <View style={{ flex: 1, marginTop: -18, paddingHorizontal: 28, paddingTop: 32, paddingBottom: 32, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: '#1d2630', alignItems: 'center', justifyContent: 'space-between', gap: 26 }}>
-            <PageHeader dark center title="Tiket Anda, siap saat dibutuhkan" subtitle="Masuk untuk melihat tiket, status pembayaran, dan detail acara Anda." style={{ maxWidth: 300 }} />
+          <View style={{ flex: 1, marginTop: -18, paddingHorizontal: 28, paddingTop: 32, paddingBottom: 32, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.ground, alignItems: 'center', justifyContent: 'space-between', gap: 26 }}>
+            <PageHeader center title="Tiket Anda, siap saat dibutuhkan" subtitle="Masuk untuk melihat tiket, status pembayaran, dan detail acara Anda." style={{ maxWidth: 300 }} />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Masuk atau daftar untuk melihat tiket"
               onPress={() => router.push({ pathname: '/auth', params: { next: 'tickets' } })}
-              style={{ minHeight: 56, width: '100%', borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
+              style={{ minHeight: 56, width: '100%', borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Text style={{ color: colors.ink, fontSize: 15, fontWeight: '700' }}>Masuk atau daftar</Text>
+              <Text style={{ color: c.onAccent, fontSize: 15, fontWeight: '700' }}>Masuk atau daftar</Text>
             </Pressable>
           </View>
         </ScrollView>

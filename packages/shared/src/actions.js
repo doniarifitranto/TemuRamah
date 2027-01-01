@@ -93,6 +93,11 @@ export function saveDemoEvent(state, event) {
     throw new Error('Biaya layanan tidak dapat diubah.');
   return {
     ...state,
+    areas: Array.isArray(event.facilityCatalog)
+      ? state.areas.map((area) => area.eventId === event.id
+        ? { ...area, facilities: (area.facilities || []).filter((id) => event.facilityCatalog.some((facility) => facility.id === id)) }
+        : area)
+      : state.areas,
     events: old
       ? state.events.map((item) => (item.id === event.id ? event : item))
       : [...state.events, event],

@@ -866,6 +866,111 @@ td small {
   padding: 26px 0;
   border-bottom: 1px solid var(--line);
 }
+.facility-groups {
+  display: grid;
+  gap: 16px;
+}
+.facility-group {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+}
+.facility-group legend {
+  padding: 0 6px;
+  margin-left: -6px;
+  font-size: 15px;
+}
+.facility-group legend span {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 20px;
+  background: var(--ground);
+  color: var(--muted);
+  font-size: 11px;
+}
+.facility-group > p,
+.facility-help,
+.facility-empty {
+  font-size: 12px;
+}
+.facility-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.facility-item {
+  display: grid;
+  grid-template-columns: minmax(155px, 1fr) minmax(145px, 0.85fr) minmax(145px, 0.85fr) minmax(170px, 1fr) 38px;
+  align-items: end;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.facility-item:not(:has(.facility-note)) {
+  grid-template-columns: minmax(0, 1fr) minmax(145px, 0.6fr) 38px;
+}
+.facility-item label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.facility-item label span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.facility-item input,
+.facility-item select {
+  width: 100%;
+}
+.facility-remove {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  width: 38px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: #8a3d35;
+}
+.facility-add {
+  display: flex;
+  gap: 10px;
+}
+.facility-add input {
+  flex: 1;
+  min-width: 0;
+}
+.facility-help .text-button {
+  display: inline;
+}
+.map-facilities {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+.map-facilities-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.map-facilities fieldset {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.map-facilities legend {
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 1100px) {
+  .facility-item { grid-template-columns: minmax(0, 1fr) 38px; }
+  .facility-item label:not(.facility-name) { grid-column: 1 / -1; }
+  .facility-item .facility-remove { grid-column: 2; grid-row: 1; }
+}
 .checklist legend {
   display: flex;
   align-items: center;

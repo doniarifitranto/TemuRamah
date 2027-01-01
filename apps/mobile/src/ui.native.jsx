@@ -83,7 +83,7 @@ export function Chip({ label, selected, onPress, icon }) {
   const c = useTheme();
   return (
     <HeroChip
-      variant={selected ? 'primary' : 'secondary'}
+      variant={selected ? 'soft' : 'secondary'}
       color={selected ? 'accent' : 'default'}
       size="lg"
       onPress={onPress}
@@ -92,9 +92,9 @@ export function Chip({ label, selected, onPress, icon }) {
       accessibilityState={{ checked: selected }}
       className="min-h-11"
     >
-      {icon && <Ionicons name={icon} size={17} color={selected ? c.onAccent : c.ink} accessible={false} />}
-      <HeroChip.Label>{label}</HeroChip.Label>
-      {selected && <Ionicons name="checkmark" size={16} color={c.onAccent} accessible={false} />}
+      {icon && <Ionicons name={icon} size={17} color={selected ? c.accent : c.ink} accessible={false} />}
+      <HeroChip.Label style={selected && { color: c.accent }}>{label}</HeroChip.Label>
+      {selected && <Ionicons name="checkmark" size={16} color={c.accent} accessible={false} />}
     </HeroChip>
   );
 }

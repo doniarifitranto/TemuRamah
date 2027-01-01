@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ACCESSIBILITY,
+  accessibilityFromFacilities,
+  eventFacilities,
   orderTotal,
   validateEvent,
   validateArea,
@@ -56,6 +58,21 @@ test('publishing requires all six explicit answers and registration on this even
       .field,
     'map',
   );
+});
+test('custom facilities stay grouped and drive only explicitly tagged accessibility claims', () => {
+  const catalog = [
+    { id: 'water', name: 'Air minum', category: 'existing' },
+    { id: 'stage', name: 'Panggung kecil', category: 'event' },
+    { id: 'quiet', name: 'Ruang tenang', category: 'accessible', accessibilityKey: 'quiet', note: 'Di sisi timur' },
+    { id: 'custom', name: 'Pendamping pribadi', category: 'accessible', accessibilityKey: null },
+  ];
+  assert.deepEqual(eventFacilities({ ...event, facilityCatalog: catalog }, [area]), catalog);
+  const claims = accessibilityFromFacilities(catalog);
+  assert.equal(claims.quiet.available, true);
+  assert.equal(claims.quiet.note, 'Di sisi timur');
+  assert.equal(claims.wheelchair.available, false);
+  assert.deepEqual(validateEvent({ ...event, facilityCatalog: catalog, accessibility: claims }, [area], { publish: true }), []);
+  assert.equal(validateEvent({ ...event, facilityCatalog: [...catalog, { ...catalog[0], id: 'copy' }] }, [area])[0].field, 'facilityCatalog');
 });
 test('normalized area bounds and session ownership are checked', () => {
   assert.equal(validateArea(area), null);

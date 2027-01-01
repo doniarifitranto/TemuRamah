@@ -49,6 +49,16 @@ test('sold ticket price cannot change', () => {
   const state = createDemoData();
   assert.throws(() => saveDemoEvent(state, { ...state.events[0], price: 1 }));
 });
+test('removing a facility clears only its map assignments for that event', () => {
+  const state = createDemoData();
+  const event = state.events[0];
+  const next = saveDemoEvent(state, {
+    ...event,
+    facilityCatalog: [{ id: 'Meja informasi', name: 'Meja informasi', category: 'existing' }],
+  });
+  assert.deepEqual(next.areas.find((area) => area.id === 'ruang-bersama-registration').facilities, ['Meja informasi']);
+  assert.deepEqual(next.areas.find((area) => area.id === 'cerita-kota-registration').facilities, state.areas.find((area) => area.id === 'cerita-kota-registration').facilities);
+});
 
 test('published registration cannot be removed by changing its type', () => {
   const state = createDemoData();

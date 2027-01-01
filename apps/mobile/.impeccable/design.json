@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "title": "TemuRamah mobile design system",
+  "extensions": {
+    "colorMeta": {
+      "blue-accent": {
+        "role": "primary",
+        "displayName": "Wayfinding blue",
+        "canonical": "#0072b2"
+      },
+      "ivory-ground": {
+        "role": "neutral",
+        "displayName": "Ivory",
+        "canonical": "#faf8f2"
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-help",
+        "value": "0 3px 8px rgba(0,0,0,0.14)",
+        "purpose": "Only the floating communication shortcut"
+      }
+    ],
+    "motion": [
+      {
+        "name": "page-slide",
+        "value": "260ms cubic-out",
+        "purpose": "Horizontal page transitions when reduced motion is off"
+      }
+    ]
+  },
+  "components": []
+}

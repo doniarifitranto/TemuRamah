@@ -129,6 +129,7 @@ export default function Organizer() {
       capacity: 100,
       status: 'Draft',
       accessibility: {},
+      facilityCatalog: [],
       ticketCategory: 'Regular',
       color: '#f2e2b2',
     };
@@ -545,6 +546,7 @@ export default function Organizer() {
                   event={event}
                   data={data}
                   commit={commit}
+                  setTab={setTab}
                 />
               )}
               {tab === 'schedule' && (

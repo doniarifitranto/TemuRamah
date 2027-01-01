@@ -12,14 +12,23 @@
     "android": {
       "package": "id.temuramah.visitor"
     },
+    "ios": {
+      "bundleIdentifier": "id.temuramah.visitor",
+      "icon": "./assets/ios-icon.png"
+    },
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#f6f7f8",
+          "backgroundColor": "#faf8f2",
           "image": "./assets/splash.png",
           "imageWidth": 300,
           "resizeMode": "contain"

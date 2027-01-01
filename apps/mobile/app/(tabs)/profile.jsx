@@ -4,14 +4,13 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import { NEEDS, COMMUNICATION_CARDS } from '@temuramah/shared';
 import { useDemo } from '../../src/store';
 import { supabase } from '../../src/supabase';
 import { usePinnedIdentity } from '../../src/identity';
 import { Touch } from '../../src/motion';
 import { PageHeader } from '../../src/page-header';
-import { Body, colors, Loading, Muted, Notice, useTheme } from '../../src/ui';
+import { Body, Loading, Muted, Notice, useTheme } from '../../src/ui';
 
 const needIcons = {
   text: 'chatbox-ellipses-outline',
@@ -51,7 +50,7 @@ function SettingRow({ icon, title, subtitle, onPress, selected, expanded, last =
 
 function SettingGroup({ children }) {
   const c = useTheme();
-  return <View style={{ backgroundColor: c.surface, borderColor: c.line, borderWidth: 1, borderRadius: 22, overflow: 'hidden' }}>{children}</View>;
+  return <View style={{ backgroundColor: c.surface, borderColor: c.line, borderWidth: 1, borderRadius: 16, overflow: 'hidden' }}>{children}</View>;
 }
 
 export default function Profile() {
@@ -113,33 +112,29 @@ export default function Profile() {
     if (error) showMessage('Gagal keluar dari akun. Coba kembali.', true);
   }
 
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.brandDeep }}>
-    <StatusBar style="light" />
+  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: c.ground }}>
+    <StatusBar style="auto" />
     <ScrollView style={{ flex: 1, backgroundColor: c.ground }} contentContainerStyle={{ paddingBottom: 160 }}>
-      <View style={{ backgroundColor: colors.brandDeep, paddingHorizontal: 22, paddingTop: 26, paddingBottom: 20, gap: 24 }}>
-        <PageHeader dark title="Profil saya" />
-        <View style={{ minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 15, paddingVertical: 13, borderRadius: 22, backgroundColor: '#29333b', borderColor: '#46515a', borderWidth: 1 }}>
-          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: colors.ink, fontSize: 21, fontWeight: '700' }}>{displayName.charAt(0).toUpperCase()}</Text>
+      <View style={{ backgroundColor: c.ground, paddingHorizontal: 22, paddingTop: 26, paddingBottom: 20, gap: 20 }}>
+        <PageHeader title="Profil saya" />
+        <View style={{ minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 15, paddingVertical: 13, borderRadius: 16, backgroundColor: c.surface, borderColor: c.line, borderWidth: 1 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.accentSurface, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: c.accent, fontSize: 21, fontWeight: '700' }}>{displayName.charAt(0).toUpperCase()}</Text>
           </View>
           <View style={{ flex: 1, gap: 3 }}>
-            <Text numberOfLines={1} style={{ color: colors.surface, fontSize: 16, fontWeight: '700' }}>{displayName}</Text>
-            <Text numberOfLines={1} style={{ color: '#bdc7ce', fontSize: 12 }}>{signedIn ? user.email : 'Masuk untuk menyimpan tiket dan preferensi'}</Text>
+            <Text numberOfLines={1} style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>{displayName}</Text>
+            <Text numberOfLines={1} style={{ color: c.muted, fontSize: 13 }}>{signedIn ? user.email : 'Masuk untuk menyimpan tiket dan preferensi'}</Text>
           </View>
-          <Ionicons name={signedIn ? 'checkmark-circle-outline' : 'person-outline'} size={21} color={colors.accent} />
+          <Ionicons name={signedIn ? 'checkmark-circle-outline' : 'person-outline'} size={21} color={c.accent} />
         </View>
-        {!signedIn && <Touch accessibilityRole="button" accessibilityLabel="Masuk atau daftar" onPress={() => router.push({ pathname: '/auth', params: { next: 'profile' } })} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: colors.accent }}>
-          <Text style={{ color: colors.ink, fontSize: 14, fontWeight: '700' }}>Masuk atau daftar</Text>
+        {!signedIn && <Touch accessibilityRole="button" accessibilityLabel="Masuk atau daftar" onPress={() => router.push({ pathname: '/auth', params: { next: 'profile' } })} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: c.accent }}>
+          <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '700' }}>Masuk atau daftar</Text>
         </Touch>}
       </View>
-      <Svg width="100%" height={19} viewBox="0 0 390 19" preserveAspectRatio="none" style={{ backgroundColor: c.ground }} accessible={false}>
-        <Path d="M0 0H390V8C365 18 342 4 318 10S270 17 244 9S196 18 170 10S120 17 94 9S45 18 19 10L0 13Z" fill={colors.brandDeep} />
-      </Svg>
-
-      <View style={{ paddingHorizontal: 20, paddingTop: 18, gap: 24 }}>
-        <Touch accessibilityRole="button" accessibilityLabel="Buka kartu komunikasi" onPress={() => router.push('/communication')} style={{ minHeight: 94, borderRadius: 22, padding: 17, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: c.surface, borderColor: c.line, borderWidth: 1 }}>
-          <View style={{ width: 54, height: 54, borderRadius: 18, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="chatbubbles-outline" size={26} color={c.onAccent} />
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, gap: 24 }}>
+        <Touch accessibilityRole="button" accessibilityLabel="Buka kartu komunikasi" onPress={() => router.push('/communication')} style={{ minHeight: 94, borderRadius: 16, padding: 17, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: c.surface, borderColor: c.line, borderWidth: 1 }}>
+          <View style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: c.accentSurface, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="chatbubbles-outline" size={26} color={c.accent} />
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <Body style={{ fontWeight: '700', fontSize: 15 }}>Kartu komunikasi</Body>

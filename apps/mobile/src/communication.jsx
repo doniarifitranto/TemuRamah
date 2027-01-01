@@ -36,6 +36,7 @@ import {
   Notice,
   s,
   useTheme,
+  colors,
 } from './ui';
 function FullCard({ message, onClose }) {
   useKeepAwake();
@@ -83,7 +84,7 @@ function FullCard({ message, onClose }) {
         minHeight: 52,
         padding: 14,
         borderWidth: 1,
-        borderColor: '#74818b',
+        borderColor: colors.onDarkLine,
         borderRadius: 8,
         flexDirection: 'row',
         justifyContent: 'center',
@@ -91,14 +92,14 @@ function FullCard({ message, onClose }) {
         gap: 10,
       }}
     >
-      <Ionicons name={icon} size={20} color="#fff" />
-      <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>
+      <Ionicons name={icon} size={20} color={colors.surface} />
+      <Text style={{ color: colors.surface, fontSize: 14, fontWeight: '600' }}>
         {label}
       </Text>
     </Pressable>
   );
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#111820' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.brandDeep }}>
       <Stack.Screen options={{ headerShown: false }} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -107,15 +108,15 @@ function FullCard({ message, onClose }) {
         <View style={{ padding: 20, gap: 18, flex: 1 }}>
           <View style={s.between}>
             {control('Kembali', 'arrow-back', onClose)}
-            <Text style={{ color: '#e3eaf0', fontSize: 12 }}>
+            <Text style={{ color: colors.onDarkMuted, fontSize: 12 }}>
               Kartu komunikasi
             </Text>
           </View>
           {replyMode && !staffReady && !showReply ? (
             <View style={{ flex: 1, justifyContent: 'center', gap: 22 }}>
-              <Text style={{ color: '#fff', fontSize: 30, lineHeight: 38, fontWeight: '700' }}>Serahkan ponsel kepada petugas</Text>
-              <Text style={{ color: '#d5e0e9', fontSize: 18, lineHeight: 27 }}>Pesan pengunjung:</Text>
-              <Text style={{ color: '#fff', fontSize: 25, lineHeight: 35, fontWeight: '600' }}>{message}</Text>
+              <Text style={{ color: colors.surface, fontSize: 30, lineHeight: 38, fontWeight: '700' }}>Serahkan ponsel kepada petugas</Text>
+              <Text style={{ color: colors.onDarkMuted, fontSize: 18, lineHeight: 27 }}>Pesan pengunjung:</Text>
+              <Text style={{ color: colors.surface, fontSize: 25, lineHeight: 35, fontWeight: '600' }}>{message}</Text>
               <Button onPress={() => setStaffReady(true)}>Petugas siap menjawab</Button>
             </View>
           ) : replyMode && !showReply ? (
@@ -125,7 +126,7 @@ function FullCard({ message, onClose }) {
             >
               <Text
                 style={{
-                  color: '#fff',
+                  color: colors.surface,
                   fontSize: 26,
                   lineHeight: 34,
                   fontWeight: '700',
@@ -133,12 +134,12 @@ function FullCard({ message, onClose }) {
               >
                 Balasan petugas
               </Text>
-              <Text style={{ color: '#d5e0e9', fontSize: 17, lineHeight: 26 }}>Pesan pengunjung: {message}</Text>
-              <Text style={{ color: '#d5e0e9', fontSize: 17, lineHeight: 26 }}>Ketik jawaban untuk pengunjung.</Text>
+              <Text style={{ color: colors.onDarkMuted, fontSize: 17, lineHeight: 26 }}>Pesan pengunjung: {message}</Text>
+              <Text style={{ color: colors.onDarkMuted, fontSize: 17, lineHeight: 26 }}>Ketik jawaban untuk pengunjung.</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {['Ya', 'Tidak', 'Ikuti saya', 'Tunggu sebentar', 'Di sebelah kiri'].map((value) => (
-                  <Pressable key={value} accessibilityRole="button" onPress={() => setReply(value)} style={{ minHeight: 48, borderWidth: 1, borderColor: '#aebbc6', borderRadius: 24, paddingHorizontal: 16, justifyContent: 'center' }}>
-                    <Text style={{ color: '#fff', fontSize: 15 }}>{value}</Text>
+                  <Pressable key={value} accessibilityRole="button" onPress={() => setReply(value)} style={{ minHeight: 48, borderWidth: 1, borderColor: colors.onDarkLine, borderRadius: 24, paddingHorizontal: 16, justifyContent: 'center' }}>
+                    <Text style={{ color: colors.surface, fontSize: 15 }}>{value}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -151,10 +152,10 @@ function FullCard({ message, onClose }) {
                 onChangeText={setReply}
                 maxLength={500}
                 placeholder="Tulis jawaban di sini…"
-                placeholderTextColor="#b8c3cd"
+                placeholderTextColor={colors.onDarkMuted}
                 style={{
-                  color: '#fff',
-                  borderColor: '#74818b',
+                  color: colors.surface,
+                  borderColor: colors.onDarkLine,
                   borderWidth: 1,
                   padding: 18,
                   minHeight: 170,
@@ -185,7 +186,7 @@ function FullCard({ message, onClose }) {
                 <Text
                   accessibilityLiveRegion="polite"
                   style={{
-                    color: '#fff',
+                    color: colors.surface,
                     fontSize: 36,
                     lineHeight: 48,
                     fontWeight: '600',
@@ -198,12 +199,12 @@ function FullCard({ message, onClose }) {
               {!!notice && (
                 <Text
                   accessibilityLiveRegion="polite"
-                  style={{ color: '#e0e7ed', fontSize: 13, lineHeight: 20 }}
+                  style={{ color: colors.onDarkMuted, fontSize: 13, lineHeight: 20 }}
                 >
                   {notice}
                 </Text>
               )}
-              {showReply && <Text style={{ color: '#d5e0e9', fontSize: 15 }}>Balasan petugas</Text>}
+              {showReply && <Text style={{ color: colors.onDarkMuted, fontSize: 15 }}>Balasan petugas</Text>}
               {!showReply && control('Balasan petugas', 'create-outline', () => setReplyMode(true))}
               {control(showReply ? 'Bacakan balasan' : 'Bacakan pesan', 'volume-high-outline', speak)}
               {showReply
